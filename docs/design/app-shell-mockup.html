@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIVIT Dashboard · app shell concept v0</title>
+<!--
+  Static design mockup, not application code. Milestone 0 (research and plan).
+  Sample data only. The real app self-hosts its fonts; this file pulls them from
+  Google Fonts so it can be opened straight from disk.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Brand: sampled from the seal */
+    --gold: #E9B400;
+    --gold-soft: rgba(233, 180, 0, .11);
+    --gold-line: rgba(233, 180, 0, .36);
+
+    /* Neutrals: a black-anchored scale in the manner of Obsidian's base-00..100 */
+    --bg-ribbon: #060606;
+    --bg-side: #0d0d0d;
+    --bg-main: #0a0a0a;
+    --bg-card: #101010;
+    --bg-hover: #181818;
+    --line: #1e1e1e;
+    --line-strong: #2b2b2b;
+    --text: #f3f3f3;
+    --text-2: #a9a9a9;
+    --text-3: #717171;
+    --text-4: #4b4b4b;
+
+    --ui: "Inter", "Segoe UI", system-ui, sans-serif;
+    --display: "EB Garamond", Garamond, "Palatino Linotype", Georgia, serif;
+    --r-s: 4px;
+    --r-m: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { background: var(--bg-main); color: var(--text); font: 400 13px/1.45 var(--ui); -webkit-font-smoothing: antialiased; overflow: hidden; }
+  a { color: inherit; text-decoration: none; }
+
+  .i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .i.sm { width: 15px; height: 15px; }
+  .i.xs { width: 12px; height: 12px; stroke-width: 2; }
+
+  .app { display: grid; grid-template-columns: 48px 252px minmax(0, 1fr) 332px; grid-template-rows: minmax(0, 1fr) 26px; height: 100vh; }
+
+  /* Ribbon ------------------------------------------------------------ */
+  .ribbon { background: var(--bg-ribbon); border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; padding: 5px 0 8px; gap: 2px; }
+  .rb { position: relative; width: 34px; height: 34px; display: grid; place-items: center; border-radius: var(--r-s); color: var(--text-3); }
+  .rb.on { color: var(--gold); background: var(--gold-soft); }
+  .rb.on::before { content: ""; position: absolute; left: -7px; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--gold); }
+  .rb-sep { width: 20px; height: 1px; background: var(--line-strong); margin: 7px 0; }
+  .rb-gap { flex: 1; }
+
+  /* Left sidebar ------------------------------------------------------ */
+  .side { background: var(--bg-side); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .side-h { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--line); flex: none; }
+  .side-h img { height: 26px; width: auto; }
+  .wordmark { font: 600 19px/1 var(--display); letter-spacing: .24em; color: var(--gold); padding-top: 1px; }
+  .wordmark-sub { margin-left: auto; font-size: 11px; color: var(--text-3); }
+  .search { margin: 12px 12px 4px; height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 7px 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-s); color: var(--text-3); font-size: 12.5px; flex: none; }
+  .search span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  kbd { font: 500 10.5px/1 var(--ui); color: var(--text-3); border: 1px solid var(--line-strong); border-radius: 3px; padding: 3px 5px; }
+  .sec { padding: 16px 20px 6px; font-size: 10px; font-weight: 600; letter-spacing: .15em; color: var(--text-3); text-transform: uppercase; }
+  .nav { display: flex; flex-direction: column; padding: 0 8px; gap: 1px; }
+  .nav a { height: 30px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: var(--r-s); color: var(--text-2); }
+  .nav a.on { background: var(--bg-hover); color: var(--text); }
+  .nav a.on .i { color: var(--gold); }
+  .nav .i { color: var(--text-3); }
+  .nav .n { margin-left: auto; font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .code { font: 600 9.5px/1 var(--ui); letter-spacing: .08em; color: var(--text-3); border: 1px solid var(--line-strong); border-radius: 3px; padding: 3px 0; width: 32px; text-align: center; flex: none; }
+
+  .cal { margin-top: auto; padding: 13px 16px 14px; border-top: 1px solid var(--line); }
+  .cal-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; padding: 0 4px; }
+  .cal-h b { font: 500 16px/1 var(--display); }
+  .cal-h span { display: flex; gap: 4px; color: var(--text-3); }
+  .cal-g { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 1px; text-align: center; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .cal-g .dow { color: var(--text-4); font-size: 9.5px; font-weight: 600; letter-spacing: .08em; padding-bottom: 5px; }
+  .cal-g .d { position: relative; height: 27px; display: grid; place-items: center; color: var(--text-2); }
+  .cal-g .d.past { color: var(--text-4); }
+  .cal-g .d.today span { width: 22px; height: 22px; border-radius: 50%; background: var(--gold); color: #000; font-weight: 600; display: grid; place-items: center; }
+  .cal-g .d.due::after { content: ""; position: absolute; bottom: 0; left: 50%; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: var(--gold); }
+  .cal-g .d.past.due::after { background: var(--text-4); }
+
+  /* Workspace --------------------------------------------------------- */
+  .work { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .tabs { height: 40px; display: flex; align-items: stretch; background: var(--bg-side); border-bottom: 1px solid var(--line); padding-left: 10px; flex: none; }
+  .tab { position: relative; display: flex; align-items: center; gap: 9px; padding: 0 12px 0 14px; color: var(--text-3); font-size: 12.5px; border-right: 1px solid var(--line); }
+  .tab:first-child { border-left: 1px solid var(--line); }
+  .tab .x { color: var(--text-4); }
+  .tab.on { color: var(--text); background: var(--bg-main); }
+  .tab.on::before { content: ""; position: absolute; left: -1px; right: -1px; top: 0; height: 2px; background: var(--gold); }
+  .tab.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--bg-main); }
+  .tab-add { display: grid; place-items: center; width: 38px; color: var(--text-3); }
+  .tabs-r { margin-left: auto; display: flex; align-items: center; gap: 12px; padding-right: 14px; color: var(--text-3); }
+
+  .vh { height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 32px; border-bottom: 1px solid var(--line); color: var(--text-3); font-size: 12.5px; flex: none; }
+  .vh b { color: var(--text-2); font-weight: 500; }
+  .vh .sp { flex: 1; }
+  .btn { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 11px; border-radius: var(--r-s); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+  .btn.gold { background: var(--gold); color: #000; }
+  .btn.line { border: 1px solid var(--line-strong); color: var(--text-2); }
+  .btn.gold-line { border: 1px solid var(--gold-line); color: var(--gold); }
+  .btn.ghost { color: var(--text-2); padding: 0 6px; }
+
+  .content { flex: 1; min-height: 0; overflow: hidden; padding: 20px 32px 20px; }
+  .eyebrow { font-size: 10.5px; font-weight: 600; letter-spacing: .17em; color: var(--gold); text-transform: uppercase; }
+  h1 { font: 500 38px/1.08 var(--display); letter-spacing: -.005em; margin-top: 8px; }
+  .lede { margin-top: 8px; font-size: 14.5px; color: var(--text-2); }
+  .lede b { color: var(--text); font-weight: 500; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+  .stat { border: 1px solid var(--line); border-radius: var(--r-m); background: var(--bg-card); padding: 11px 14px; display: flex; gap: 13px; align-items: center; min-height: 80px; min-width: 0; }
+  .stat > div { min-width: 0; flex: 1; }
+  .stat .k { font-size: 9.5px; font-weight: 600; letter-spacing: .14em; color: var(--text-3); text-transform: uppercase; white-space: nowrap; }
+  .stat .v { font: 500 29px/1.02 var(--display); margin-top: 6px; white-space: nowrap; }
+  .stat .v small { font: 400 12.5px/1 var(--ui); color: var(--text-2); margin-left: 5px; }
+  .stat .m { font-size: 11.5px; color: var(--text-3); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .grid { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); gap: 14px; margin-top: 12px; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .card { border: 1px solid var(--line); border-radius: var(--r-m); background: var(--bg-card); min-width: 0; }
+  .card-h { height: 40px; display: flex; align-items: center; gap: 9px; padding: 0 14px; border-bottom: 1px solid var(--line); }
+  .card-h .t { font: 500 17px/1 var(--display); }
+  .card-h .r { margin-left: auto; font-size: 11.5px; color: var(--text-3); }
+  .badge { font-size: 10.5px; font-weight: 600; color: #000; background: var(--gold); border-radius: 9px; padding: 2px 6px; line-height: 1.25; }
+  .seg { margin-left: auto; display: flex; border: 1px solid var(--line-strong); border-radius: var(--r-s); overflow: hidden; font-size: 11.5px; color: var(--text-3); }
+  .seg span { padding: 3px 9px; }
+  .seg span.on { background: var(--bg-hover); color: var(--text); }
+
+  .grp { display: flex; align-items: center; gap: 9px; padding: 11px 14px 3px; font-size: 9.5px; font-weight: 600; letter-spacing: .15em; color: var(--text-3); text-transform: uppercase; }
+  .grp.hot { color: var(--gold); }
+  .grp i { flex: 1; height: 1px; background: var(--line); }
+  .item { display: flex; align-items: center; gap: 11px; padding: 7px 14px; }
+  .item:last-child { padding-bottom: 12px; }
+  .chk { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--text-4); flex: none; }
+  .item.hot .chk { border-color: var(--gold); }
+  .item .body { min-width: 0; flex: 1; }
+  .item .tt { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .mm { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--text-3); margin-top: 3px; }
+  .tag { font: 600 9px/1 var(--ui); letter-spacing: .09em; color: var(--text-3); border: 1px solid var(--line-strong); border-radius: 3px; padding: 2px 4px; }
+  .due { font-size: 12px; color: var(--text-3); white-space: nowrap; }
+  .due.today { color: var(--text); }
+  .due.pill { background: var(--gold); color: #000; font-weight: 600; font-size: 10px; letter-spacing: .07em; padding: 3px 7px; border-radius: 3px; text-transform: uppercase; }
+
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 9px; padding: 12px 16px 6px; }
+  .week .c { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .week .bars { height: 40px; width: 100%; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 5px; }
+  .week .bar { width: 100%; max-width: 20px; border-radius: 2px 2px 0 0; background: #2c2c2c; }
+  .week .c.past .bar { background: transparent; border: 1px solid #333; border-bottom: 0; }
+  .week .c.today .bar { background: var(--gold); }
+  .week .dl { font-size: 9.5px; font-weight: 600; letter-spacing: .08em; color: var(--text-4); }
+  .week .dn { font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .week .c.today .dl, .week .c.today .dn { color: var(--gold); }
+  .card-f { padding: 2px 14px 12px; font-size: 11.5px; color: var(--text-3); }
+  .card-f b { color: var(--text-2); font-weight: 500; }
+
+  .test { display: flex; gap: 14px; padding: 12px 14px 10px; align-items: center; }
+  .test .cnt { flex: none; width: 60px; text-align: center; border-right: 1px solid var(--line); padding-right: 14px; }
+  .test .cnt b { display: block; font: 500 38px/.95 var(--display); color: var(--gold); }
+  .test .cnt span { font-size: 9.5px; letter-spacing: .15em; text-transform: uppercase; color: var(--text-3); font-weight: 600; }
+  .test .info { min-width: 0; flex: 1; }
+  .test .tt { font: 500 17px/1.15 var(--display); }
+  .test .mm { font-size: 11.5px; color: var(--text-3); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meter { height: 3px; background: #272727; border-radius: 2px; margin-top: 9px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--gold); border-radius: 2px; }
+  .meter-l { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-3); margin-top: 5px; }
+  .card-a { display: flex; gap: 8px; padding: 0 14px 12px; }
+
+  .habit { display: flex; align-items: center; gap: 11px; padding: 6px 14px; font-size: 13px; }
+  .habit:first-of-type { padding-top: 10px; }
+  .habit:last-child { padding-bottom: 11px; }
+  .habit .chk.done { background: var(--gold); border-color: var(--gold); display: grid; place-items: center; color: #000; }
+  .habit.is-done .nm { color: var(--text-2); }
+  .habit .st { margin-left: auto; font-size: 11.5px; color: var(--text-3); }
+
+  /* Assistant --------------------------------------------------------- */
+  .asst { background: var(--bg-side); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .asst-h { height: 40px; display: flex; align-items: center; gap: 9px; padding: 0 14px; border-bottom: 1px solid var(--line); flex: none; }
+  .asst-h .i { color: var(--gold); }
+  .asst-h b { font: 500 17px/1 var(--display); }
+  .chip { margin-left: auto; font-size: 11px; color: var(--text-3); border: 1px solid var(--line-strong); border-radius: 10px; padding: 2px 9px; }
+  .asst-b { flex: 1; min-height: 0; padding: 14px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+  .plan { border: 1px solid var(--gold-line); background: rgba(233, 180, 0, .045); border-radius: var(--r-m); padding: 13px 14px 14px; }
+  .plan .k { font-size: 9.5px; font-weight: 600; letter-spacing: .15em; color: var(--gold); text-transform: uppercase; }
+  .plan p { margin-top: 8px; font-size: 13.5px; line-height: 1.55; }
+  .plan ol { margin-top: 11px; list-style: none; display: grid; gap: 7px; font-size: 12.5px; color: var(--text-2); border-top: 1px solid rgba(233, 180, 0, .16); padding-top: 11px; }
+  .plan li { display: flex; gap: 10px; align-items: baseline; }
+  .plan li b { font: 500 15px/1 var(--display); color: var(--gold); width: 10px; }
+  .plan li span { margin-left: auto; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .plan .row { display: flex; gap: 8px; margin-top: 14px; }
+  .qa-k { font-size: 9.5px; font-weight: 600; letter-spacing: .15em; color: var(--text-3); text-transform: uppercase; padding: 0 2px 4px; }
+  .qa { display: flex; flex-direction: column; }
+  .qa a { display: flex; align-items: center; gap: 10px; height: 35px; padding: 0 2px; color: var(--text-2); border-bottom: 1px solid var(--line); font-size: 13px; }
+  .qa a .i:first-child { color: var(--text-3); }
+  .qa a .i:last-child { margin-left: auto; color: var(--text-4); }
+  .thread { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+  .msg-u { align-self: flex-end; max-width: 88%; background: var(--bg-hover); border: 1px solid var(--line-strong); border-radius: 10px 10px 2px 10px; padding: 7px 11px; font-size: 13px; }
+  .msg-a { font-size: 13px; line-height: 1.55; }
+  .msg-a .row { display: flex; gap: 8px; margin-top: 10px; }
+  .composer { margin: 0 14px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-m); padding: 11px 10px 9px 13px; background: var(--bg-main); flex: none; }
+  .composer .ph { color: var(--text-3); font-size: 13px; min-height: 34px; }
+  .composer .row { display: flex; align-items: center; gap: 8px; color: var(--text-4); font-size: 11px; }
+  .send { margin-left: auto; width: 26px; height: 26px; border-radius: 50%; background: var(--gold); color: #000; display: grid; place-items: center; }
+
+  /* Status bar -------------------------------------------------------- */
+  .status { grid-column: 1 / -1; background: var(--bg-ribbon); border-top: 1px solid var(--line); display: flex; align-items: center; gap: 18px; padding: 0 14px; font-size: 11.5px; color: var(--text-3); }
+  .status .sp { flex: 1; }
+  .status span { display: inline-flex; align-items: center; gap: 6px; }
+  .status b { color: var(--text-2); font-weight: 500; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5V20h4.75v-5.5h3.5V20h4.75V9.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="m8 12.2 2.8 2.8L16 9.5"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.8C10 5.3 7 4.8 3.5 4.8v13.4c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2V4.8c-3.5 0-6.5.5-8.5 2z"/><path d="M12 6.8v13.4"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M3.5 17 9.5 11l4 4 7-7.5"/><path d="M15 7.5h5.5V13"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5.5a4 4 0 0 1-8 0z"/><path d="M8 5.5H4.8c0 2.4 1.3 3.9 3.4 4.3M16 5.5h3.2c0 2.4-1.3 3.9-3.4 4.3"/><path d="M12 13.5v3.5M8.5 20h7M9.8 17h4.4"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.2" r="3.2"/><path d="M2.8 19.8c.5-3.4 2.9-5.3 6.2-5.3s5.7 1.9 6.2 5.3"/><path d="M15.8 5.2a3.2 3.2 0 0 1 0 6M17.8 14.9c1.9.7 3 2.4 3.4 4.9"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m11 3.5 1.9 5.6 5.6 1.9-5.6 1.9L11 18.5l-1.9-5.6L3.5 11l5.6-1.9z"/><path d="m18.5 15 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7.5h9M18 7.5h2M4 16.5h2M11 16.5h9"/><circle cx="15.5" cy="7.5" r="2.3"/><circle cx="8.5" cy="16.5" r="2.3"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.9"/><path d="M12 16.8h.01"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.3"/><path d="m15.8 15.8 4.4 4.4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14.5 4.5v15"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9.5 6.5 5.5 5.5-5.5 5.5"/></symbol>
+    <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M14.5 6.5 9 12l5.5 5.5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 18.5v-13M6.5 11 12 5.5l5.5 5.5"/></symbol>
+    <symbol id="i-tick" viewBox="0 0 24 24"><path d="m6.5 12.5 3.6 3.6 7.4-8"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11"/><path d="M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></symbol>
+    <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3.5" y="7" width="13" height="12.5" rx="2"/><path d="M7.5 7V5.5a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5v9.5A1.5 1.5 0 0 1 19 16.5h-2.5"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3.5c.6 3.2 4.5 4.8 4.5 9.2a4.5 4.5 0 0 1-9 0c0-1.6.6-2.8 1.7-3.9.4 1.3 1 2 1.9 2.4-.3-2.8-.4-5.2.9-7.7z"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+
+  <!-- Ribbon: one icon per hub, like Obsidian's ribbon -->
+  <nav class="ribbon" aria-label="Hubs">
+    <a class="rb" title="Collapse sidebar"><svg class="i"><use href="#i-left"/></svg></a>
+    <span class="rb-sep"></span>
+    <a class="rb on" title="Life Hub"><svg class="i"><use href="#i-home"/></svg></a>
+    <a class="rb" title="Study Arena"><svg class="i"><use href="#i-book"/></svg></a>
+    <a class="rb" title="Level Up"><svg class="i"><use href="#i-up"/></svg></a>
+    <a class="rb" title="Campus XP"><svg class="i"><use href="#i-trophy"/></svg></a>
+    <a class="rb" title="Campus Social"><svg class="i"><use href="#i-users"/></svg></a>
+    <span class="rb-gap"></span>
+    <a class="rb" title="Help"><svg class="i"><use href="#i-help"/></svg></a>
+    <a class="rb" title="Settings"><svg class="i"><use href="#i-sliders"/></svg></a>
+  </nav>
+
+  <!-- Left sidebar: navigation for the current hub, courses, date picker -->
+  <aside class="side">
+    <div class="side-h">
+      <img src="../brand/vivit-torch-gold.png" alt="">
+      <span class="wordmark">VIVIT</span>
+      <span class="wordmark-sub">Dashboard</span>
+    </div>
+    <div class="search"><svg class="i sm"><use href="#i-search"/></svg><span>Search or jump to</span><kbd>Ctrl K</kbd></div>
+
+    <div class="sec">Life Hub</div>
+    <div class="nav">
+      <a class="on"><svg class="i sm"><use href="#i-home"/></svg>Today</a>
+      <a><svg class="i sm"><use href="#i-check"/></svg>Homework<span class="n">6</span></a>
+      <a><svg class="i sm"><use href="#i-cal"/></svg>Calendar</a>
+      <a><svg class="i sm"><use href="#i-target"/></svg>Habits and goals<span class="n">2 / 3</span></a>
+    </div>
+
+    <div class="sec">Courses</div>
+    <div class="nav">
+      <a><span class="code">ALG</span>Algebra II<span class="n">1</span></a>
+      <a><span class="code">BIO</span>Biology<span class="n">1</span></a>
+      <a><span class="code">CHM</span>Chemistry<span class="n">1</span></a>
+      <a><span class="code">ENG</span>English 11<span class="n">1</span></a>
+      <a><span class="code">HIS</span>US History<span class="n">1</span></a>
+      <a><span class="code">SPA</span>Spanish III<span class="n">1</span></a>
+    </div>
+
+    <div class="cal">
+      <div class="cal-h"><b>November 2026</b><span><svg class="i sm"><use href="#i-chev-l"/></svg><svg class="i sm"><use href="#i-chev"/></svg></span></div>
+      <div class="cal-g">
+        <div class="dow">S</div><div class="dow">M</div><div class="dow">T</div><div class="dow">W</div><div class="dow">T</div><div class="dow">F</div><div class="dow">S</div>
+        <div class="d past">1</div><div class="d past">2</div><div class="d past">3</div><div class="d past">4</div><div class="d past">5</div><div class="d past">6</div><div class="d past">7</div>
+        <div class="d past">8</div><div class="d past due">9</div><div class="d today"><span>10</span></div><div class="d">11</div><div class="d due">12</div><div class="d due">13</div><div class="d">14</div>
+        <div class="d">15</div><div class="d due">16</div><div class="d">17</div><div class="d">18</div><div class="d">19</div><div class="d">20</div><div class="d">21</div>
+        <div class="d">22</div><div class="d">23</div><div class="d">24</div><div class="d">25</div><div class="d">26</div><div class="d">27</div><div class="d">28</div>
+        <div class="d">29</div><div class="d">30</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Workspace: tabs across the top, one view per tab -->
+  <main class="work">
+    <div class="tabs">
+      <div class="tab on"><svg class="i sm"><use href="#i-home"/></svg>Today<svg class="i xs x"><use href="#i-x"/></svg></div>
+      <div class="tab"><svg class="i sm"><use href="#i-check"/></svg>Homework<svg class="i xs x"><use href="#i-x"/></svg></div>
+      <div class="tab"><svg class="i sm"><use href="#i-cal"/></svg>Calendar<svg class="i xs x"><use href="#i-x"/></svg></div>
+      <div class="tab-add"><svg class="i sm"><use href="#i-plus"/></svg></div>
+      <div class="tabs-r"><svg class="i sm"><use href="#i-right"/></svg></div>
+    </div>
+
+    <div class="vh">
+      Life Hub <svg class="i xs"><use href="#i-chev"/></svg> <b>Today</b>
+      <span class="sp"></span>
+      <span class="btn line"><svg class="i sm"><use href="#i-clock"/></svg>Start focus</span>
+      <span class="btn gold"><svg class="i sm"><use href="#i-plus"/></svg>Add assignment</span>
+    </div>
+
+    <div class="content">
+      <div class="eyebrow">Tuesday · November 10</div>
+      <h1>Good evening.</h1>
+      <p class="lede"><b>Three things need you tonight</b>, about 1 h 45 min of work.</p>
+
+      <div class="stats">
+        <div class="stat">
+          <svg class="ring" width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">
+            <circle cx="23" cy="23" r="19" fill="none" stroke="#272727" stroke-width="3"/>
+            <circle cx="23" cy="23" r="19" fill="none" stroke="#E9B400" stroke-width="3" stroke-linecap="round" stroke-dasharray="68 119.4" transform="rotate(-90 23 23)"/>
+          </svg>
+          <div><div class="k">Today</div><div class="v">4<small>of 7 done</small></div><div class="m">3 left tonight</div></div>
+        </div>
+        <div class="stat"><div><div class="k">Due today</div><div class="v">2</div><div class="m">Algebra II at 11:59 PM</div></div></div>
+        <div class="stat"><div><div class="k">Streak</div><div class="v">12<small>days</small></div><div class="m">Best so far: 19</div></div></div>
+        <div class="stat"><div><div class="k">Focus</div><div class="v">45<small>min</small></div><div class="meter"><i style="width:50%"></i></div><div class="meter-l"><span>Goal 90 min</span><span>50%</span></div></div></div>
+      </div>
+
+      <div class="grid">
+        <section class="card">
+          <div class="card-h"><span class="t">Needs attention</span><span class="badge">6</span>
+            <div class="seg"><span class="on">All</span><span>School</span><span>Life</span></div>
+          </div>
+
+          <div class="grp hot">Overdue · 1<i></i></div>
+          <div class="item hot"><span class="chk"></span>
+            <div class="body"><div class="tt">Lab report: Titration</div><div class="mm"><span class="tag">CHM</span>Chemistry · about 40 min</div></div>
+            <span class="due pill">Overdue 1 day</span>
+          </div>
+
+          <div class="grp">Today · 2<i></i></div>
+          <div class="item"><span class="chk"></span>
+            <div class="body"><div class="tt">Problem set 4.3, questions 1 to 24</div><div class="mm"><span class="tag">ALG</span>Algebra II · about 35 min</div></div>
+            <span class="due today">11:59 PM</span>
+          </div>
+          <div class="item"><span class="chk"></span>
+            <div class="body"><div class="tt">Read The Crucible, Act II</div><div class="mm"><span class="tag">ENG</span>English 11 · about 30 min</div></div>
+            <span class="due today">Tonight</span>
+          </div>
+
+          <div class="grp">Coming up · 3<i></i></div>
+          <div class="item"><span class="chk"></span>
+            <div class="body"><div class="tt">Essay draft: Reconstruction</div><div class="mm"><span class="tag">HIS</span>US History · about 2 h · not started</div></div>
+            <span class="due">Thu</span>
+          </div>
+          <div class="item"><span class="chk"></span>
+            <div class="body"><div class="tt">Unit 3 test: Cell respiration</div><div class="mm"><span class="tag">BIO</span>Biology · 2 of 5 study sessions</div></div>
+            <span class="due">Fri</span>
+          </div>
+          <div class="item"><span class="chk"></span>
+            <div class="body"><div class="tt">Vocabulary quiz, chapter 5</div><div class="mm"><span class="tag">SPA</span>Spanish III</div></div>
+            <span class="due">Mon</span>
+          </div>
+        </section>
+
+        <div class="col">
+          <section class="card">
+            <div class="card-h"><span class="t">This week</span><span class="r">Workload by day</span></div>
+            <div class="week">
+              <div class="c past"><div class="bars"><div class="bar" style="height:20px"></div></div><span class="dl">M</span><span class="dn">9</span></div>
+              <div class="c today"><div class="bars"><div class="bar" style="height:35px"></div></div><span class="dl">T</span><span class="dn">10</span></div>
+              <div class="c"><div class="bars"><div class="bar" style="height:15px"></div></div><span class="dl">W</span><span class="dn">11</span></div>
+              <div class="c"><div class="bars"><div class="bar" style="height:40px"></div></div><span class="dl">T</span><span class="dn">12</span></div>
+              <div class="c"><div class="bars"><div class="bar" style="height:31px"></div></div><span class="dl">F</span><span class="dn">13</span></div>
+              <div class="c"><div class="bars"><div class="bar" style="height:2px"></div></div><span class="dl">S</span><span class="dn">14</span></div>
+              <div class="c"><div class="bars"><div class="bar" style="height:10px"></div></div><span class="dl">S</span><span class="dn">15</span></div>
+            </div>
+            <div class="card-f">Heaviest day: <b>Thursday</b>, the essay draft.</div>
+          </section>
+
+          <section class="card">
+            <div class="card-h"><span class="t">Next test</span><span class="r">Fri, Nov 13</span></div>
+            <div class="test">
+              <div class="cnt"><b>3</b><span>days</span></div>
+              <div class="info">
+                <div class="tt">Biology · Unit 3</div>
+                <div class="mm">Cell respiration</div>
+                <div class="meter"><i style="width:64%"></i></div>
+                <div class="meter-l"><span>Mastery</span><span>64%</span></div>
+              </div>
+            </div>
+            <div class="card-a"><span class="btn gold-line">Study now</span><span class="btn ghost">Make flashcards</span></div>
+          </section>
+
+          <section class="card">
+            <div class="card-h"><span class="t">Habits</span><span class="r">2 of 3</span></div>
+            <div class="habit is-done"><span class="chk done"><svg class="i xs"><use href="#i-tick"/></svg></span><span class="nm">Workout</span><span class="st">5 days</span></div>
+            <div class="habit is-done"><span class="chk done"><svg class="i xs"><use href="#i-tick"/></svg></span><span class="nm">Read 20 minutes</span><span class="st">12 days</span></div>
+            <div class="habit"><span class="chk"></span><span class="nm">Lights out by 11</span><span class="st">3 days</span></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Right sidebar: the assistant, aware of whatever view is open -->
+  <aside class="asst">
+    <div class="asst-h"><svg class="i sm"><use href="#i-spark"/></svg><b>Assistant</b><span class="chip">Looking at: Today</span></div>
+    <div class="asst-b">
+      <div class="plan">
+        <div class="k">Suggested plan</div>
+        <p>Start with the Chemistry lab report. It is overdue and the shortest thing on your list. You would be finished by about 9:15.</p>
+        <ol>
+          <li><b>1</b>Lab report: Titration<span>40 min</span></li>
+          <li><b>2</b>Problem set 4.3<span>35 min</span></li>
+          <li><b>3</b>The Crucible, Act II<span>30 min</span></li>
+        </ol>
+        <div class="row"><span class="btn gold"><svg class="i sm"><use href="#i-clock"/></svg>Start 40 min focus</span><span class="btn line">Reorder</span></div>
+      </div>
+
+      <div>
+        <div class="qa-k">Ask for</div>
+        <div class="qa">
+          <a><svg class="i sm"><use href="#i-list"/></svg>Break the History essay into steps<svg class="i sm"><use href="#i-chev"/></svg></a>
+          <a><svg class="i sm"><use href="#i-book"/></svg>Quiz me on Biology Unit 3<svg class="i sm"><use href="#i-chev"/></svg></a>
+          <a><svg class="i sm"><use href="#i-cards"/></svg>Turn my notes into flashcards<svg class="i sm"><use href="#i-chev"/></svg></a>
+        </div>
+      </div>
+
+      <div class="thread">
+        <div class="msg-u">How should I split up the essay?</div>
+        <div class="msg-a">Three sittings: outline tonight (20 min), body paragraphs on Wednesday (60 min), revise Thursday morning (40 min). Want these on your calendar?
+          <div class="row"><span class="btn gold-line">Add to calendar</span><span class="btn ghost">Not now</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="composer">
+      <div class="ph">Ask about your work</div>
+      <div class="row">Asks before it changes anything<span class="send"><svg class="i sm"><use href="#i-arrow"/></svg></span></div>
+    </div>
+  </aside>
+
+  <!-- Status bar -->
+  <footer class="status">
+    <span><i class="dot"></i>Saved on this device</span>
+    <span class="sp"></span>
+    <span><svg class="i xs"><use href="#i-flame"/></svg><b>12</b> day streak</span>
+    <span>Level <b>7</b> · <b>340</b> XP</span>
+    <span><svg class="i xs"><use href="#i-clock"/></svg>Focus <b>25:00</b></span>
+    <span>Tue 6:42 PM</span>
+  </footer>
+</div>
+
+</body>
+</html>
