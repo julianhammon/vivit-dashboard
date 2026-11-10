@@ -1,0 +1,266 @@
+# Build plan
+
+**Version 1, 2026-11-10. Status: proposed, awaiting sign-off.**
+
+This is how VIVIT Dashboard gets built: what the first version is, how it is designed, how it is put together, and the order of work. The evidence behind each choice is in [research.md](research.md).
+
+## 1. Scope
+
+**The first version is a working personal dashboard for one student, with data kept in the browser.** It covers every item in the brief:
+
+| Requirement | Where it lands |
+|---|---|
+| View homework | Milestone 2 |
+| Add and complete assignments | Milestone 2 |
+| See what needs attention | Milestone 2 (rules), Milestone 4 (the Today dashboard) |
+| Date picker | Milestone 2 |
+| Calendar | Milestone 3 |
+| Interface toolkit, gold / black / white, Obsidian-style | Milestone 1 |
+| AI studying and AI assistance throughout | Milestones 5 and 6 |
+| Ready to integrate with the school over MCP | Built into the data model from Milestone 2, connected in Milestone 11 |
+
+**Not in the first version:** accounts, anything shared between students, rankings, the social hub, and real school data. Each of those needs a server and the school's approval, so they come after the personal dashboard works.
+
+## 2. Design direction
+
+**Obsidian's structure, the seal's identity.**
+
+![App shell concept](design/app-shell-mockup.png)
+
+*Concept with sample data. Source: [design/app-shell-mockup.html](design/app-shell-mockup.html).*
+
+### Layout
+
+| Region | Purpose |
+|---|---|
+| **Ribbon** (far left) | One icon per hub. Always visible. |
+| **Left sidebar** | Navigation inside the current hub, the course list, and a month calendar that is also the date picker. Collapsible. |
+| **Workspace** | Views open as tabs: Today, Homework, Calendar. |
+| **Assistant** (right sidebar) | The AI assistant. It knows which view is open. Collapsible. |
+| **Status bar** | Save state, streak, level, focus timer. |
+| **Command palette** | `Ctrl+K` from anywhere: search, jump to a view, add an assignment, ask the assistant. |
+
+### Tokens
+
+| Token | Value | Use |
+|---|---|---|
+| Gold | `#E9B400` | Sampled from the seal. The only accent. |
+| Black scale | `#060606`, `#0a0a0a`, `#0d0d0d`, `#101010`, `#181818` | Ribbon, workspace, sidebars, cards, hover. |
+| Lines | `#1e1e1e`, `#2b2b2b` | Hairline dividers and borders. No shadows. |
+| White scale | `#f3f3f3`, `#a9a9a9`, `#717171`, `#4b4b4b` | Text, secondary text, labels, disabled. |
+| Display type | EB Garamond 500 to 600 | Wordmark, view titles, large numbers. Matches the seal lettering. |
+| Interface type | Inter 400 to 600, 13 px base | Everything dense: lists, labels, controls. |
+| Grid | 4 px | All spacing is a multiple of 4. |
+| Radii | 4 px, 8 px | Controls, cards. |
+| Icons | Lucide, 18 px, 1.7 stroke | The icon set Obsidian uses. |
+
+### Rules
+
+1. **Gold means "act here".** It marks the active view, the primary button, progress, and anything overdue. Nothing decorative is gold.
+2. **Three colours only.** Urgency is shown by weight and wording (a solid gold "Overdue" label, white for today, grey for later), not by adding red. Colour is never the only signal.
+3. **Dark first.** Gold on black measures 11.0 : 1. Gold on white measures 1.9 : 1 and cannot carry text.
+4. **Keyboard first.** Every action is reachable from the command palette.
+5. **The torch is the small mark.** The full seal is used only where it has room.
+
+## 3. Architecture
+
+```mermaid
+flowchart TB
+  subgraph Browser
+    UI["App shell and views<br/>Next.js, React, shadcn/ui"]
+    Domain["Domain logic, pure TypeScript<br/>models, attention rules, XP rules"]
+    Repo["Repository interface"]
+    Local[("Dexie / IndexedDB<br/>data on the device")]
+    UI --> Domain --> Repo --> Local
+  end
+  subgraph Server["Next.js server routes"]
+    AI["AI routes<br/>Anthropic SDK"]
+    Sync["Sync and school adapters<br/>(later)"]
+  end
+  UI -- "assistant, flashcards, quizzes" --> AI
+  AI --> Claude["Claude API"]
+  Repo -. "later" .-> Sync
+  Sync -. "later" .-> DB[("Postgres<br/>accounts, shared data")]
+  Sync -. "later, over MCP" .-> School["School systems"]
+```
+
+### Stack
+
+| Layer | Choice |
+|---|---|
+| Framework | Next.js 16 (App Router), React 19, TypeScript |
+| Interface | Tailwind CSS 4, shadcn/ui, Lucide icons |
+| Layout | react-resizable-panels now, dockview later for draggable tab groups |
+| Dates | react-day-picker (picker), chrono-node (typed dates), a calendar library chosen by trial in Milestone 3 |
+| Data on the device | Dexie (IndexedDB) for records, Zustand for interface state |
+| AI | Anthropic TypeScript SDK, called from server routes |
+| Validation | Zod |
+| Tests | Vitest for rules, Playwright for flows |
+| Hosting | Vercel |
+
+Versions and reasons are in [research.md, section 4](research.md#4-github-components-and-stack).
+
+### Four layers, kept apart
+
+1. **Views.** Screens and components. They never talk to storage directly.
+2. **Domain.** Plain TypeScript with no framework in it: the models, the "needs attention" rules, later the XP rules. This is the part with unit tests.
+3. **Repository.** One interface for reading and writing records. Today it is backed by the browser's database. Later the same interface is backed by a server, and by adapters for the school's systems.
+4. **AI.** Server routes that call Claude. The assistant's tools are the same domain functions the screens use.
+
+This separation is what makes the project something to build on. Swapping local storage for a server, or adding a school data source, replaces layer 3 and leaves the rest alone.
+
+### Data model, first version
+
+```ts
+type Course = {
+  id: string;            // uuid
+  name: string;          // "Algebra II"
+  code: string;          // "ALG"
+  teacher?: string;
+} & Sourced & Stamped;
+
+type Assignment = {
+  id: string;
+  courseId: string | null;
+  title: string;
+  notes?: string;
+  kind: "homework" | "test" | "quiz" | "project" | "reading" | "other";
+  dueAt: string | null;         // ISO 8601, UTC
+  estimateMin?: number;         // how long the student expects it to take
+  status: "todo" | "doing" | "done";
+  completedAt?: string;
+  url?: string;                 // link back to the source, when there is one
+} & Sourced & Stamped;
+
+// Ready for school integration. Only "local" exists in the first version.
+type Sourced = {
+  source: "local" | (string & {});   // later: "canvas", "classroom", ...
+  externalId?: string;
+  readOnly: boolean;
+  lastSyncedAt?: string;
+};
+
+// Ready for sync to a server.
+type Stamped = {
+  createdAt: string;
+  updatedAt: string;
+  deletedAt?: string;           // soft delete, so a sync can tell "deleted" from "never existed"
+};
+```
+
+Habits, goals, study sessions, flashcards and XP events are added in their own milestones using the same two mixins.
+
+### "Needs attention"
+
+The centre of the dashboard, and deliberately not an AI feature. It is a pure function, `rank(items, now)`, with fixed rules, so it is fast, works offline, can be explained and can be tested.
+
+| Group | Rule |
+|---|---|
+| Overdue | Due before now and not done. Oldest first. |
+| Today | Due today and not done. Earliest first. |
+| At risk | Due soon, and the remaining estimate does not fit the days left. Or a test within 7 days with too few study sessions logged. |
+| Coming up | Due in the next 7 days. |
+| Life | A habit not done today that would break a streak (from Milestone 4). |
+
+Every item carries a reason in words ("Overdue 1 day", "Test in 3 days, 2 of 5 sessions"). The assistant builds on these results. It does not replace them.
+
+### AI
+
+**Where it appears**
+
+- The assistant panel, aware of the open view.
+- Actions on any item: break it into steps, estimate the time, make flashcards, quiz me.
+- The command palette: type a question from anywhere.
+- Quick add: "chem lab due friday 5pm" becomes an assignment.
+- A suggested plan for the evening on the Today view.
+
+**How it is wired**
+
+- Server routes call Claude through the official Anthropic TypeScript SDK. The API key never reaches the browser.
+- Responses stream.
+- Flashcards and quizzes use structured output checked against a Zod schema, so the app always receives valid cards.
+- The assistant acts through tools, which are our own domain functions. Read tools and write tools are separate. **Every write is shown to the student for confirmation first.**
+- Model: `claude-opus-5-5` by default ($4 in / $20 out per million tokens as of 2026-11-03). `claude-haiku-5-5` ($0.10 / $0.50) is the option if volume makes cost the constraint. That is a decision for Milestone 5.
+- A provider interface sits in front of the model, so an open model from Hugging Face can back a specific feature later.
+
+**Safeguards**
+
+- Always labelled as AI.
+- Never changes data without confirmation.
+- A small fixed test set, built from open datasets, checks flashcard and quiz quality before the feature ships.
+- Moderation and reporting are in place before any release beyond the project team.
+
+### The path to MCP
+
+- **Now:** the integration fields above, and all access through the repository interface.
+- **School to VIVIT:** a server-side adapter reads the school's system (over MCP, or its API) and upserts by `source` and `externalId`. School items are read-only. The student's own notes and estimates sit beside them.
+- **VIVIT to assistants:** the same typed tools the assistant uses are published as VIVIT's own MCP server.
+- MCP runs on the server only. The current specification (2026-07-28) is stateless, so every tool takes explicit ids.
+
+## 4. Milestones
+
+Each milestone is one branch, one pull request and one tagged release.
+
+| # | Milestone | What ships | Release |
+|---|---|---|---|
+| 0 | **Research and plan** | This document, the research, the mockup, the repository. | done |
+| 1 | **Foundation** | Project scaffold. Design tokens and fonts from the seal. The app shell: ribbon, sidebars, tabs, status bar, resizable panels, command palette. Empty states. Lint, type-check and test scripts. | `v0.1.0` |
+| 2 | **Homework** | Courses and assignments: add, edit, complete, undo, delete. Quick add with the date picker and typed dates. Lists by due date and by course. Saved in the browser. The "needs attention" rules with unit tests. | `v0.2.0` |
+| 3 | **Calendar** | Month and week views with assignments and tests on them. Add from a day. Reschedule by dragging. Test countdowns. | `v0.3.0` |
+| 4 | **Today** | The Life Hub dashboard: needs attention, the week's load, next test, daily progress. Habits and goals with streaks. | `v0.4.0` |
+| 5 | **Assistant** | The assistant panel. Plan my evening. Break an assignment into steps. Quick add in plain language. Flashcards and quizzes from notes. Confirmation before any change. | `v0.5.0` |
+| 6 | **Study Arena** | Spaced repetition for flashcards (FSRS). Pomodoro focus timer. Mastery progress per test. | `v0.6.0` |
+| 7 | **Level Up** | Workouts, sleep, habit history, savings and project goals. Private charts. | `v0.7.0` |
+| 8 | **Campus XP, personal** | XP, levels and badges worked out from the student's own activity. Weekly challenges. No grades involved. | `v0.8.0` |
+| 9 | **Accounts and sync** | Sign-in, a server database, moving local data across. *Needs the school's sign-off.* | `v0.9.0` |
+| 10 | **Campus XP and Campus Social, shared** | Opt-in rankings. Polls, announcements, events, groups. Reporting and moderation. *Needs the school's sign-off.* | `v0.10.0` |
+| 11 | **School integration** | An adapter for the school's system over MCP. The assistant can read school data. VIVIT's own MCP server. *Needs access from the school.* | `v1.0.0` |
+
+Milestones 1 to 4 are the dashboard the brief asks for. Milestones 5 and 6 are the AI studying. Everything after that is the longer roadmap.
+
+### Done means
+
+**Milestone 1**
+- The app runs locally with one command and builds without errors.
+- The shell matches the mockup: ribbon, both sidebars, tabs, status bar.
+- Both sidebars collapse and resize, and the layout is remembered.
+- `Ctrl+K` opens the command palette and can switch views.
+- Colours and type come from tokens. No colour value is written inline.
+- Screenshots are in `docs/screenshots/`.
+
+**Milestone 2**
+- A student can add an assignment in under ten seconds, with or without the date picker.
+- Assignments can be completed, undone, edited and deleted, and survive a page reload.
+- Homework can be viewed by due date and by course.
+- "Needs attention" groups items correctly. The rules are covered by unit tests with a fixed clock.
+- A browser test covers add, complete and reload.
+
+**Milestone 3**
+- Assignments and tests appear on the month and week views on the right days.
+- Selecting a day starts a new assignment due that day.
+- Dragging an item to another day changes its due date.
+
+## 5. How progress is recorded
+
+| Evidence | Where |
+|---|---|
+| Commit history, small and descriptive | The repository |
+| One pull request per milestone, with screenshots and test output | GitHub pull requests |
+| A tagged release per milestone | GitHub releases |
+| A dated entry per working session: what was done, what was decided and why, what was learned | [devlog.md](devlog.md) |
+| Screenshots of each milestone | `docs/screenshots/` |
+| The roadmap as milestones and issues | GitHub, created once this plan is signed off |
+| Changes to the plan | Commits to this file |
+
+## 6. Risks and open questions
+
+| Question | Why it matters | Blocks |
+|---|---|---|
+| Which system does the school run (Canvas, Google Classroom, PowerSchool, something else), and who approves access? | Decides what Milestone 11 connects to. | Milestone 11 |
+| Will the school sign off on accounts, rankings, a social space and school data? | These involve student privacy. The decision is the school's. | Milestones 9 to 11 |
+| Are any users under 13? | Changes the consent requirements and how the assistant may be offered. | Milestones 5 and 9 |
+| Who pays for AI usage beyond the project team? | Cost grows with every student. | Wider release |
+| May the project use the seal, and the torch on its own? | The seal belongs to the school. | Making the repository or app public |
+| What does the assessment require as evidence, and by when? | This plan assumes commits, pull requests, a devlog and screenshots. | Nothing, but worth confirming early |
+| Five hubs is a large scope. | The plan puts the dashboard first so there is a complete, working product at Milestone 4 whatever happens after. | |
+| Does Next.js 16 accept TypeScript 7? Is shadcn's new Base UI default stable for us? | Checked when the project is scaffolded. Fallbacks: TypeScript 6, the Radix option. | |
