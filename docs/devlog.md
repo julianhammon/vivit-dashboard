@@ -111,3 +111,57 @@ Today still shows sample data; Milestone 2 replaces it with real homework.
 ### Next
 
 Milestone 2, homework: courses and assignments saved in the browser, quick add with typed dates and the date picker, lists by due date and by course, the "needs attention" rules with unit tests, and a browser test for add, complete and reload.
+
+---
+
+## 2026-11-17 · Milestone 2: homework
+
+**Goal for the session:** make homework real. Add it, finish it, take it back and remove it; see what needs attention; keep it all on the device; and run Today on it instead of sample data.
+
+### What was done
+
+- **The rules**, ported from the personal version with their unit tests: what needs attention (Overdue, Today, Coming up, each with its reason in words), quick add ("chem lab due friday 5pm ~40m" read into a title, course, day, time and estimate), course codes, and date helpers.
+- **Saved in the browser's own database** (Dexie over IndexedDB): a profile, courses and assignments, on the device and nowhere else.
+- **Homework**: add from anywhere (the Add button, the phone's +, `Ctrl K`) by typing or with pickers; lists by due date or by course; finished work in its own section; Undo after finishing and after removing.
+- **First-time setup on each device**: name, school and courses, then how to install it. Settings edits all three and says where the data lives.
+- **Today and the shell on real homework**: the day's progress, what is due and overdue, the week's workload, the next test, the sidebar's counts, the month's dots, the status bar ("Saved on this device") and the assistant's suggested order. The sample data is gone.
+- **Browser tests** with Playwright, driving the Edge already installed, against a production build, at phone and laptop sizes. Every test also fails on any error the page throws.
+- **Offline**: the setup page is saved too, and the install check now proves that a new device opens setup with no connection, and that a device with homework on it opens Today and Homework with no connection.
+- Pull request [#3](https://github.com/julianhammon/vivit-dashboard/pull/3), released as `v0.2.0`.
+
+![Today on a laptop, a tablet and a phone](screenshots/m2-overview.png)
+
+Screenshots: [Homework](screenshots/m2-homework-overview.png). Both show a made-up student's week from `scripts/demo-data.mjs`.
+
+### Decisions, and why
+
+| Decision | Why |
+|---|---|
+| Keep the personal version's hook shapes (`data`, `isPending`; `mutate` with `onSuccess` and `onError`) | Its screens port unchanged, and a server can stand behind the same hooks when accounts come. |
+| Data only shows once the page has hydrated | The server has no browser database. If the browser's first draw used data the server never had, the two would disagree and React would throw the page away and draw it again. |
+| The setup gate reads the database itself before sending anyone to setup | Next keeps recently visited pages alive in the background. One woken up after setup still held its old "not set up" reading and sent the student straight back. |
+| Due dates are a calendar day and an optional time, not one UTC moment | "Due Friday" means Friday wherever the student is. |
+| Each device sets itself up | With no accounts yet, a phone and a laptop each keep their own homework. Accounts and sync are Milestone 9, with the school's sign-off. |
+| Browser tests run against a production build | That is what students get: no development overlay over the buttons, and nothing cached from an earlier development session. |
+
+### What was learned
+
+- The development server kept serving the page as it was before the views moved into a route group: its HTML still had Milestone 1's sample sidebar ("Homework 6"), which then disagreed with the browser. A fresh production build had none of it.
+- On a phone, the development overlay's issues badge sat on top of the editor's Delete button and took the tap. Another reason to test the production build.
+- Git Bash turns an argument like `/homework` into a Windows file path. Scripts that take a page path are run with `MSYS_NO_PATHCONV=1`.
+- The browser tests found two real problems before any student could: the bounce back to setup, and the setup screen naming the personal version's web address. Both are fixed.
+
+### Checked
+
+| Check | Result |
+|---|---|
+| Type check, lint | Pass |
+| Unit tests | 36 passing; 23 new: the attention rules (12), quick add (7), course codes (3) and a date helper (1) |
+| Production build | Passes; every page is static, setup included |
+| Browser tests, local production build | 10 passing: setup, add by typing and reload, finish and undo and remove and undo, Today from real homework, nothing wider than the screen; each at phone and laptop size |
+| Browser tests, against the live site | 10 passing |
+| Installs and works offline, on the live site (`scripts/check-pwa.mjs`) | 9 checks pass: nothing stops installing; the manifest is complete; the service worker takes charge and saves all 10 views; with the connection cut, a new device opens setup, the database takes a student's week, and Today and Homework open with it |
+
+### Next
+
+Milestone 3, the calendar: month and week views with homework and tests on their days, add from a day, drag to reschedule, and test countdowns.

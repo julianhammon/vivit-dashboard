@@ -5,7 +5,9 @@
 //   1. the browser finds nothing stopping it being installed;
 //   2. the manifest gives the name, the start page and the icons;
 //   3. the service worker takes charge of the page;
-//   4. with the connection cut, the app still opens, and moves between views.
+//   4. with the connection cut, a new device still opens first-time setup;
+//   5. and once a student's week is in the browser's database (still with no
+//      connection), Today and Homework open with it.
 //
 //   node scripts/check-pwa.mjs https://vivit-dashboard.vercel.app
 //
@@ -16,6 +18,7 @@ import { existsSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { demoSeedScript } from "./demo-data.mjs";
 
 const base = (process.argv[2] ?? "https://vivit-dashboard.vercel.app").replace(/\/$/, "");
 
@@ -34,6 +37,13 @@ const port = 9300 + (process.pid % 400);
 const profile = path.join(os.tmpdir(), `vivit-pwa-${process.pid}`);
 const endpoint = `http://127.0.0.1:${port}`;
 let failures = 0;
+
+// Never hang: a stuck step fails the whole check after two and a half minutes.
+setTimeout(() => {
+  console.error("  FAIL  the check did not finish within 150 seconds");
+  child.kill();
+  process.exit(1);
+}, 150_000).unref();
 
 function check(label, ok, detail) {
   console.log(`${ok ? "  pass" : "  FAIL"}  ${label}${detail !== undefined ? `  (${detail})` : ""}`);
@@ -144,11 +154,18 @@ try {
   console.log("With the connection cut");
   await page.send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   await go(`${base}/`);
-  const offlineToday = await waitFor(`/Good (morning|afternoon|evening)|Needs attention/.test(document.querySelector("main")?.innerText ?? "")`, 15_000);
-  check("Today opens with no connection", offlineToday);
+  const offlineSetup = await waitFor(`/Setup/.test(document.title) && /call you/.test(document.querySelector("h1")?.textContent ?? "")`, 15_000);
+  check("a new device opens first-time setup with no connection", offlineSetup, await evaluate("document.title"));
+
+  // Still offline: a student's week goes into the browser's own database.
+  const seeded = await evaluate(demoSeedScript());
+  check("the browser's database takes a student's week with no connection", seeded === true);
+  await go(`${base}/`);
+  const offlineToday = await waitFor(`/Alex/.test(document.querySelector("main")?.innerText ?? "") && /Needs attention/.test(document.querySelector("main")?.innerText ?? "")`, 15_000);
+  check("Today opens with no connection, with the week on it", offlineToday);
   await go(`${base}/homework`);
-  const offlineHomework = await waitFor(`/Homework/.test(document.title) && !!document.querySelector("main")`, 15_000);
-  check("Homework opens with no connection", offlineHomework, await evaluate("document.title"));
+  const offlineHomework = await waitFor(`/Homework/.test(document.title) && /Lab report/.test(document.querySelector("main")?.innerText ?? "")`, 15_000);
+  check("Homework opens with no connection, with the week on it", offlineHomework, await evaluate("document.title"));
   check("the phone tab bar is there offline", await evaluate(`!!document.querySelector('nav[aria-label="Main"]') || !!document.querySelector("nav")`));
   await page.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 
