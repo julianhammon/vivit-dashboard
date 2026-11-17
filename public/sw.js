@@ -5,12 +5,12 @@
 // app opens offline from its first launch. Student data never passes through
 // here: it lives in the browser's own database.
 
-const VERSION = "v1";
+const VERSION = "v2";
 const PAGES = `vivit-pages-${VERSION}`;
 const STATIC = `vivit-static-${VERSION}`;
 const KEEP = [PAGES, STATIC];
 const STATIC_LIMIT = 400;
-const VIEWS = ["/", "/homework", "/calendar", "/habits", "/study", "/level-up", "/xp", "/social", "/settings"];
+const VIEWS = ["/", "/setup", "/homework", "/calendar", "/habits", "/study", "/level-up", "/xp", "/social", "/settings"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

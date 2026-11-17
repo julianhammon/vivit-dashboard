@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { EB_Garamond, Inter } from "next/font/google";
-import { AppShell } from "@/components/shell/app-shell";
+import { InlineScript } from "@/components/common/inline-script";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { layoutBootScript } from "@/lib/ui-constants";
@@ -41,12 +41,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} ${garamond.variable} dark`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: layoutBootScript }} />
+        <InlineScript html={layoutBootScript} />
       </head>
       <body>
-        <TooltipProvider delay={350}>
-          <AppShell>{children}</AppShell>
-        </TooltipProvider>
+        <TooltipProvider delay={350}>{children}</TooltipProvider>
         <Toaster theme="dark" position="top-center" />
       </body>
     </html>

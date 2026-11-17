@@ -5,6 +5,12 @@
 //
 //   node scripts/screenshots.mjs <base url> <prefix>
 //   node scripts/screenshots.mjs http://localhost:3230 m1
+//   node scripts/screenshots.mjs http://localhost:3231 m2 --seed
+//   node scripts/screenshots.mjs http://localhost:3231 m2-homework --seed --path=/homework
+//
+// --seed fills the browser's database with a made-up student's week first
+// (scripts/demo-data.mjs); without it a fresh browser lands on setup.
+// --path picks the page; Today by default.
 //
 // Output goes to docs/screenshots/<prefix>-{phone,phone-landscape,tablet,desktop,overview}.png.
 // Each shot also prints the size of the ribbon and the tabs it found, which
@@ -15,9 +21,12 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
+import { demoSeedScript } from "./demo-data.mjs";
 
 const base = process.argv[2] ?? "http://localhost:3230";
 const prefix = process.argv[3] ?? "shot";
+const seed = process.argv.includes("--seed");
+const pagePath = process.argv.find((a) => a.startsWith("--path="))?.slice("--path=".length) ?? "/";
 const outDir = "docs/screenshots";
 
 const SHOTS = [
@@ -116,7 +125,14 @@ try {
     });
     if (shot.touch) await page.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
     await page.send("Page.enable");
-    await page.send("Page.navigate", { url: base });
+    if (seed) {
+      // The app makes its database the first time it opens; then fill it.
+      await page.send("Page.navigate", { url: `${base}/setup` });
+      await sleep(3000);
+      const seeded = await page.send("Runtime.evaluate", { expression: demoSeedScript(), awaitPromise: true, returnByValue: true });
+      if (seeded.exceptionDetails) throw new Error(`Seeding failed: ${seeded.exceptionDetails.exception?.description}`);
+    }
+    await page.send("Page.navigate", { url: new URL(pagePath, base).href });
     await sleep(4000); // fonts, hydration, first data
 
     const measured = await page.send("Runtime.evaluate", {

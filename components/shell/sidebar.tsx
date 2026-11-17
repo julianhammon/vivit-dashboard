@@ -6,8 +6,10 @@ import type { LucideIcon } from "lucide-react";
 import { Search } from "lucide-react";
 import { Brand } from "@/components/shell/brand";
 import { MiniCalendar } from "@/components/shell/mini-calendar";
+import { useAssignments } from "@/lib/data/assignments";
+import { useCourses } from "@/lib/data/courses";
+import { isOpen } from "@/lib/domain/attention";
 import { HUBS, hubById, viewById, viewForPath, viewsInHub } from "@/lib/nav";
-import { COURSES, ITEMS } from "@/lib/sample";
 import { useUI } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +26,14 @@ export function SidebarContent({ roomy = false, onNavigate }: { roomy?: boolean;
   const views = viewsInHub(hub.id);
   const otherHubs = HUBS.filter((h) => h.id !== hub.id);
   const settings = viewById("settings");
+
+  const courses = useCourses();
+  const assignments = useAssignments();
+  const open = (assignments.data ?? []).filter(isOpen);
+  const openByCourse = new Map<string, number>();
+  for (const item of open) {
+    if (item.course_id) openByCourse.set(item.course_id, (openByCourse.get(item.course_id) ?? 0) + 1);
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -62,7 +72,7 @@ export function SidebarContent({ roomy = false, onNavigate }: { roomy?: boolean;
               active={current?.id === view.id}
               roomy={roomy}
               onClick={onNavigate}
-              trailing={view.id === "homework" ? String(ITEMS.length) : undefined}
+              trailing={view.id === "homework" && assignments.data ? String(open.length) : undefined}
             >
               {view.title}
             </NavRow>
@@ -95,28 +105,38 @@ export function SidebarContent({ roomy = false, onNavigate }: { roomy?: boolean;
         {hub.id === "life" && (
           <>
             <SectionLabel>Courses</SectionLabel>
-            <ul className="flex flex-col gap-px px-2">
-              {COURSES.map((course) => (
-                <li
-                  key={course.code}
-                  className={cn(
-                    "flex items-center gap-2.5 px-3 text-ink-2",
-                    roomy ? "h-11 text-[15px]" : "h-[30px] text-[13px]",
-                  )}
-                >
-                  <span className="w-8 shrink-0 rounded-[3px] border border-line-strong py-[3px] text-center text-[9.5px] leading-none font-semibold tracking-[0.08em] text-ink-3">
-                    {course.code}
-                  </span>
-                  <span className="truncate">{course.name}</span>
-                  <span className="ml-auto text-[11.5px] text-ink-3 tabular">{course.open}</span>
-                </li>
-              ))}
-            </ul>
+            {courses.data && courses.data.length === 0 ? (
+              <Link
+                href="/settings#courses"
+                onClick={onNavigate}
+                className={cn(
+                  "mx-2 flex items-center rounded-sm px-3 text-ink-3 outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-gold/60",
+                  roomy ? "h-11 text-[15px]" : "h-[30px] text-[13px]",
+                )}
+              >
+                + Add your courses
+              </Link>
+            ) : (
+              <ul className="flex flex-col gap-px px-2">
+                {(courses.data ?? []).map((course) => (
+                  <li
+                    key={course.id}
+                    className={cn("flex items-center gap-2.5 px-3 text-ink-2", roomy ? "h-11 text-[15px]" : "h-[30px] text-[13px]")}
+                  >
+                    <span className="w-8 shrink-0 rounded-[3px] border border-line-strong py-[3px] text-center text-[9.5px] leading-none font-semibold tracking-[0.08em] text-ink-3">
+                      {course.code}
+                    </span>
+                    <span className="truncate">{course.name}</span>
+                    <span className="ml-auto text-[11.5px] text-ink-3 tabular">{openByCourse.get(course.id) ?? ""}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </>
         )}
       </div>
 
-      <MiniCalendar />
+      <MiniCalendar onPick={onNavigate} />
     </div>
   );
 }

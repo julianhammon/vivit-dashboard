@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { PanelLeft, PanelRight, RotateCcw } from "lucide-react";
+import { PanelLeft, PanelRight, Plus, RotateCcw } from "lucide-react";
 import { VIEWS } from "@/lib/nav";
 
 // Every action the app can take is a command: an id, a title, a description
@@ -13,10 +13,11 @@ export type CommandContext = {
     toggleSide: () => void;
     toggleAssistant: () => void;
     resetLayout: () => void;
+    openEditor: (options?: { id?: string | null; date?: string | null }) => void;
   };
 };
 
-export type CommandGroup = "Go to" | "Layout";
+export type CommandGroup = "Homework" | "Go to" | "Layout";
 
 export type AppCommand = {
   id: string;
@@ -30,9 +31,18 @@ export type AppCommand = {
   run: (ctx: CommandContext) => void;
 };
 
-export const COMMAND_GROUPS: CommandGroup[] = ["Go to", "Layout"];
+export const COMMAND_GROUPS: CommandGroup[] = ["Homework", "Go to", "Layout"];
 
 export const COMMANDS: AppCommand[] = [
+  {
+    id: "assignment.add",
+    group: "Homework",
+    title: "Add assignment",
+    description: "Add homework, a test or anything else that is due. Type it naturally, like “chem lab due friday 5pm”.",
+    keywords: ["new", "create", "homework", "test", "quiz", "due"],
+    icon: Plus,
+    run: (ctx) => ctx.ui.openEditor(),
+  },
   ...VIEWS.map(
     (view): AppCommand => ({
       id: `go.${view.id}`,

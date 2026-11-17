@@ -19,10 +19,21 @@ type Persisted = {
   tabs: ViewId[];
 };
 
+/**
+ * The add/edit assignment panel. `id` null means a new assignment; `date`
+ * pre-fills its due date. `nonce` changes on every open, so the form starts
+ * fresh each time while staying on screen during the closing animation.
+ */
+export type EditorState = { open: boolean; id: string | null; date: string | null; nonce: number };
+
 type UIState = Persisted & {
   /** Slide-over panel shown on screens too narrow to dock it. */
   drawer: Drawer;
   paletteOpen: boolean;
+  editor: EditorState;
+
+  openEditor: (options?: { id?: string | null; date?: string | null }) => void;
+  closeEditor: () => void;
 
   toggleSide: () => void;
   toggleAssistant: () => void;
@@ -54,6 +65,15 @@ export const useUI = create<UIState>()((set) => ({
   ...DEFAULTS,
   drawer: "none",
   paletteOpen: false,
+  editor: { open: false, id: null, date: null, nonce: 0 },
+
+  openEditor: (options) =>
+    set((s) => ({
+      editor: { open: true, id: options?.id ?? null, date: options?.date ?? null, nonce: s.editor.nonce + 1 },
+      drawer: "none",
+      paletteOpen: false,
+    })),
+  closeEditor: () => set((s) => ({ editor: { ...s.editor, open: false } })),
 
   // The same control docks or undocks the panel on a wide screen and opens it
   // as a drawer on a narrow one.
