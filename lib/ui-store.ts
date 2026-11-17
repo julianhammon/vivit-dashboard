@@ -17,7 +17,11 @@ type Persisted = {
   sideW: number;
   asstW: number;
   tabs: ViewId[];
+  /** The calendar's last view on this device. */
+  calendarView: CalendarView;
 };
+
+export type CalendarView = "month" | "week";
 
 /**
  * The add/edit assignment panel. `id` null means a new assignment; `date`
@@ -45,6 +49,7 @@ type UIState = Persisted & {
   openTab: (id: ViewId) => void;
   closeTab: (id: ViewId) => void;
   resetLayout: () => void;
+  setCalendarView: (view: CalendarView) => void;
 };
 
 export const DEFAULT_TABS: ViewId[] = ["today", "homework", "calendar"];
@@ -55,6 +60,7 @@ const DEFAULTS: Persisted = {
   sideW: SIDE.initial,
   asstW: ASST.initial,
   tabs: DEFAULT_TABS,
+  calendarView: "month",
 };
 
 function atLeast(px: number): boolean {
@@ -100,7 +106,9 @@ export const useUI = create<UIState>()((set) => ({
       const tabs = s.tabs.filter((t) => t !== id);
       return { tabs: tabs.length ? tabs : ["today"] };
     }),
-  resetLayout: () => set({ ...DEFAULTS }),
+  // Resetting the layout keeps the calendar on the view last chosen.
+  resetLayout: () => set((s) => ({ ...DEFAULTS, calendarView: s.calendarView })),
+  setCalendarView: (calendarView) => set({ calendarView }),
 }));
 
 function readPersisted(): Partial<Persisted> {
@@ -117,6 +125,7 @@ function readPersisted(): Partial<Persisted> {
       const tabs = saved.tabs.filter(isViewId);
       if (tabs.length) out.tabs = tabs;
     }
+    if (saved.calendarView === "month" || saved.calendarView === "week") out.calendarView = saved.calendarView;
     return out;
   } catch {
     return {};
@@ -124,7 +133,7 @@ function readPersisted(): Partial<Persisted> {
 }
 
 function persisted(s: UIState): Persisted {
-  return { sideOpen: s.sideOpen, asstOpen: s.asstOpen, sideW: s.sideW, asstW: s.asstW, tabs: s.tabs };
+  return { sideOpen: s.sideOpen, asstOpen: s.asstOpen, sideW: s.sideW, asstW: s.asstW, tabs: s.tabs, calendarView: s.calendarView };
 }
 
 /** Mirrors the layout onto <html>, where the shell's CSS reads it. */
