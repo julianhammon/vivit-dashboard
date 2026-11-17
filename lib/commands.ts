@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
-import { PanelLeft, PanelRight, Plus, RotateCcw } from "lucide-react";
+import { CalendarDays, CalendarRange, PanelLeft, PanelRight, Plus, RotateCcw } from "lucide-react";
 import { VIEWS } from "@/lib/nav";
+import type { CalendarView } from "@/lib/ui-store";
 
 // Every action the app can take is a command: an id, a title, a description
 // and a function. The command palette lists them today. The assistant will be
@@ -14,6 +15,7 @@ export type CommandContext = {
     toggleAssistant: () => void;
     resetLayout: () => void;
     openEditor: (options?: { id?: string | null; date?: string | null }) => void;
+    setCalendarView: (view: CalendarView) => void;
   };
 };
 
@@ -42,6 +44,30 @@ export const COMMANDS: AppCommand[] = [
     keywords: ["new", "create", "homework", "test", "quiz", "due"],
     icon: Plus,
     run: (ctx) => ctx.ui.openEditor(),
+  },
+  {
+    id: "calendar.month",
+    group: "Homework",
+    title: "Calendar by month",
+    description: "Open the calendar on a month view: everything due, day by day, with tests marked.",
+    keywords: ["calendar", "month", "schedule", "dates"],
+    icon: CalendarDays,
+    run: (ctx) => {
+      ctx.ui.setCalendarView("month");
+      ctx.go("/calendar");
+    },
+  },
+  {
+    id: "calendar.week",
+    group: "Homework",
+    title: "Calendar by week",
+    description: "Open the calendar on a week view: each day's work and how many minutes it adds up to.",
+    keywords: ["calendar", "week", "plan", "schedule"],
+    icon: CalendarRange,
+    run: (ctx) => {
+      ctx.ui.setCalendarView("week");
+      ctx.go("/calendar");
+    },
   },
   ...VIEWS.map(
     (view): AppCommand => ({
