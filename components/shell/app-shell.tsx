@@ -2,7 +2,9 @@
 
 import { useEffect, useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
+import { AssignmentEditor } from "@/components/homework/assignment-editor";
 import { AssistantContent } from "@/components/shell/assistant";
+import { SetupGate } from "@/components/shell/setup-gate";
 import { CommandPalette } from "@/components/shell/command-palette";
 import { InstallHint } from "@/components/shell/install-hint";
 import { MobileHeader } from "@/components/shell/mobile-header";
@@ -156,6 +158,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </Sheet>
 
       <CommandPalette />
+      <AssignmentEditor />
+      <SetupGate />
     </div>
   );
 }
