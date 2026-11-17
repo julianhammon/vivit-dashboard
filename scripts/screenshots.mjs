@@ -1,0 +1,162 @@
+// Captures the app at phone, tablet and desktop sizes, then joins them into
+// one overview image. It drives a headless Edge or Chrome over the DevTools
+// protocol, so it needs no dependencies beyond Node 22+ and sharp (already
+// installed with Next.js).
+//
+//   node scripts/screenshots.mjs <base url> <prefix>
+//   node scripts/screenshots.mjs http://localhost:3230 m1
+//
+// Output goes to docs/screenshots/<prefix>-{phone,phone-landscape,tablet,desktop,overview}.png.
+// Each shot also prints the size of the ribbon and the tabs it found, which
+// grow on touch screens.
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import sharp from "sharp";
+
+const base = process.argv[2] ?? "http://localhost:3230";
+const prefix = process.argv[3] ?? "shot";
+const outDir = "docs/screenshots";
+
+const SHOTS = [
+  { name: "phone", width: 393, height: 852, scale: 2, touch: true },
+  { name: "phone-landscape", width: 852, height: 393, scale: 2, touch: true },
+  { name: "tablet", width: 820, height: 1180, scale: 2, touch: true },
+  { name: "desktop", width: 1440, height: 900, scale: 2, touch: false },
+];
+
+const browser = [
+  process.env.BROWSER_PATH,
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome",
+].find((candidate) => candidate && existsSync(candidate));
+
+if (!browser) throw new Error("No Chromium-based browser found. Set BROWSER_PATH to one.");
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const port = 9400 + (process.pid % 400);
+const profile = path.join(os.tmpdir(), `vivit-screenshots-${process.pid}`);
+const endpoint = `http://127.0.0.1:${port}`;
+
+const child = spawn(
+  browser,
+  [
+    `--remote-debugging-port=${port}`,
+    `--user-data-dir=${profile}`,
+    "--headless=new",
+    "--disable-gpu",
+    "--hide-scrollbars",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "about:blank",
+  ],
+  { stdio: "ignore" },
+);
+
+async function waitForBrowser() {
+  for (let attempt = 0; attempt < 75; attempt += 1) {
+    try {
+      if ((await fetch(`${endpoint}/json/version`)).ok) return;
+    } catch {
+      // Not listening yet.
+    }
+    await sleep(200);
+  }
+  throw new Error("The browser did not start.");
+}
+
+/** A minimal DevTools protocol client: send a command, await its result. */
+function connect(url) {
+  return new Promise((resolve, reject) => {
+    const socket = new WebSocket(url);
+    const pending = new Map();
+    let nextId = 0;
+
+    socket.onerror = () => reject(new Error("Could not connect to the browser."));
+    socket.onmessage = (event) => {
+      const message = JSON.parse(event.data);
+      const waiter = pending.get(message.id);
+      if (!waiter) return;
+      pending.delete(message.id);
+      if (message.error) waiter.reject(new Error(message.error.message));
+      else waiter.resolve(message.result);
+    };
+    socket.onopen = () =>
+      resolve({
+        send(method, params = {}) {
+          return new Promise((res, rej) => {
+            nextId += 1;
+            pending.set(nextId, { resolve: res, reject: rej });
+            socket.send(JSON.stringify({ id: nextId, method, params }));
+          });
+        },
+        close: () => socket.close(),
+      });
+  });
+}
+
+try {
+  await waitForBrowser();
+  await mkdir(outDir, { recursive: true });
+
+  for (const shot of SHOTS) {
+    const target = await (await fetch(`${endpoint}/json/new?about:blank`, { method: "PUT" })).json();
+    const page = await connect(target.webSocketDebuggerUrl);
+
+    await page.send("Emulation.setDeviceMetricsOverride", {
+      width: shot.width,
+      height: shot.height,
+      deviceScaleFactor: shot.scale,
+      mobile: shot.touch,
+    });
+    if (shot.touch) await page.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+    await page.send("Page.enable");
+    await page.send("Page.navigate", { url: base });
+    await sleep(4000); // fonts, hydration, first data
+
+    const measured = await page.send("Runtime.evaluate", {
+      expression: `JSON.stringify({ touch: matchMedia("(pointer: coarse)").matches, ribbon: document.querySelector("nav[aria-label=Hubs]")?.getBoundingClientRect().width, tabs: document.querySelector("[role=tablist]")?.parentElement.getBoundingClientRect().height, overflow: document.documentElement.scrollWidth > innerWidth })`,
+      returnByValue: true,
+    });
+    console.log(shot.name, measured.result.value);
+
+    const { data } = await page.send("Page.captureScreenshot", { format: "png" });
+    const file = path.join(outDir, `${prefix}-${shot.name}.png`);
+    await writeFile(file, Buffer.from(data, "base64"));
+    console.log("wrote", file);
+
+    page.close();
+    await fetch(`${endpoint}/json/close/${target.id}`).catch(() => {});
+  }
+
+  // One image with all three, scaled to a common height.
+  const height = 900;
+  const gap = 48;
+  const pieces = [];
+  for (const name of ["desktop", "tablet", "phone"]) {
+    const buffer = await sharp(path.join(outDir, `${prefix}-${name}.png`)).resize({ height }).png().toBuffer();
+    pieces.push({ buffer, width: (await sharp(buffer).metadata()).width });
+  }
+  const width = pieces.reduce((sum, piece) => sum + piece.width, 0) + gap * (pieces.length + 1);
+  let left = gap;
+  const layers = pieces.map((piece) => {
+    const layer = { input: piece.buffer, left, top: gap };
+    left += piece.width + gap;
+    return layer;
+  });
+  const overview = path.join(outDir, `${prefix}-overview.png`);
+  await sharp({ create: { width, height: height + gap * 2, channels: 4, background: "#1a1a1a" } })
+    .composite(layers)
+    .png()
+    .toFile(overview);
+  console.log("wrote", overview);
+} finally {
+  child.kill();
+  await sleep(300);
+  await rm(profile, { recursive: true, force: true }).catch(() => {});
+}
