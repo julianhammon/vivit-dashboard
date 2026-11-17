@@ -1,0 +1,137 @@
+"use client";
+
+import { create } from "zustand";
+import { isViewId, type ViewId } from "@/lib/nav";
+import { ASST, BREAKPOINT, SIDE, UI_STORAGE_KEY, clamp } from "@/lib/ui-constants";
+
+// Interface state: which panels are open, how wide they are, which tabs are
+// open. Saved on this device only. App data does not live here.
+
+export type Drawer = "none" | "nav" | "assistant";
+
+type Persisted = {
+  /** Docked sidebar (laptop and up). */
+  sideOpen: boolean;
+  /** Docked assistant (desktop). */
+  asstOpen: boolean;
+  sideW: number;
+  asstW: number;
+  tabs: ViewId[];
+};
+
+type UIState = Persisted & {
+  /** Slide-over panel shown on screens too narrow to dock it. */
+  drawer: Drawer;
+  paletteOpen: boolean;
+
+  toggleSide: () => void;
+  toggleAssistant: () => void;
+  openDrawer: (drawer: Exclude<Drawer, "none">) => void;
+  closeDrawer: () => void;
+  setPalette: (open: boolean) => void;
+  setSideW: (px: number) => void;
+  setAsstW: (px: number) => void;
+  openTab: (id: ViewId) => void;
+  closeTab: (id: ViewId) => void;
+  resetLayout: () => void;
+};
+
+export const DEFAULT_TABS: ViewId[] = ["today", "homework", "calendar"];
+
+const DEFAULTS: Persisted = {
+  sideOpen: true,
+  asstOpen: true,
+  sideW: SIDE.initial,
+  asstW: ASST.initial,
+  tabs: DEFAULT_TABS,
+};
+
+function atLeast(px: number): boolean {
+  return typeof window !== "undefined" && window.matchMedia(`(min-width: ${px}px)`).matches;
+}
+
+export const useUI = create<UIState>()((set) => ({
+  ...DEFAULTS,
+  drawer: "none",
+  paletteOpen: false,
+
+  // The same control docks or undocks the panel on a wide screen and opens it
+  // as a drawer on a narrow one.
+  toggleSide: () =>
+    set((s) =>
+      atLeast(BREAKPOINT.lg)
+        ? { sideOpen: !s.sideOpen }
+        : { drawer: s.drawer === "nav" ? "none" : "nav" },
+    ),
+  toggleAssistant: () =>
+    set((s) =>
+      atLeast(BREAKPOINT.xl)
+        ? { asstOpen: !s.asstOpen }
+        : { drawer: s.drawer === "assistant" ? "none" : "assistant" },
+    ),
+  openDrawer: (drawer) => set({ drawer }),
+  closeDrawer: () => set({ drawer: "none" }),
+  setPalette: (paletteOpen) => set({ paletteOpen }),
+  setSideW: (px) => set({ sideW: clamp(Math.round(px), SIDE.min, SIDE.max) }),
+  setAsstW: (px) => set({ asstW: clamp(Math.round(px), ASST.min, ASST.max) }),
+  openTab: (id) => set((s) => (s.tabs.includes(id) ? s : { tabs: [...s.tabs, id] })),
+  closeTab: (id) =>
+    set((s) => {
+      const tabs = s.tabs.filter((t) => t !== id);
+      return { tabs: tabs.length ? tabs : ["today"] };
+    }),
+  resetLayout: () => set({ ...DEFAULTS }),
+}));
+
+function readPersisted(): Partial<Persisted> {
+  try {
+    const raw = window.localStorage.getItem(UI_STORAGE_KEY);
+    if (!raw) return {};
+    const saved = JSON.parse(raw) as Record<string, unknown>;
+    const out: Partial<Persisted> = {};
+    if (typeof saved.sideOpen === "boolean") out.sideOpen = saved.sideOpen;
+    if (typeof saved.asstOpen === "boolean") out.asstOpen = saved.asstOpen;
+    if (typeof saved.sideW === "number") out.sideW = clamp(saved.sideW, SIDE.min, SIDE.max);
+    if (typeof saved.asstW === "number") out.asstW = clamp(saved.asstW, ASST.min, ASST.max);
+    if (Array.isArray(saved.tabs)) {
+      const tabs = saved.tabs.filter(isViewId);
+      if (tabs.length) out.tabs = tabs;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function persisted(s: UIState): Persisted {
+  return { sideOpen: s.sideOpen, asstOpen: s.asstOpen, sideW: s.sideW, asstW: s.asstW, tabs: s.tabs };
+}
+
+/** Mirrors the layout onto <html>, where the shell's CSS reads it. */
+export function applyLayoutToDom(s: Pick<Persisted, "sideOpen" | "asstOpen" | "sideW" | "asstW">): void {
+  const root = document.documentElement;
+  root.setAttribute("data-side", s.sideOpen ? "open" : "closed");
+  root.setAttribute("data-asst", s.asstOpen ? "open" : "closed");
+  root.style.setProperty("--side-w", `${s.sideW}px`);
+  root.style.setProperty("--asst-w", `${s.asstW}px`);
+}
+
+// Load the saved layout as soon as this module runs in the browser. The store's
+// initial state stays at the defaults, which is what React hydrates against, so
+// server and client markup agree and the saved values apply right after.
+if (typeof window !== "undefined") {
+  useUI.setState(readPersisted());
+
+  let saveTimer: number | undefined;
+  useUI.subscribe((s) => {
+    applyLayoutToDom(s);
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(UI_STORAGE_KEY, JSON.stringify(persisted(s)));
+      } catch {
+        // Storage can be unavailable (private mode, quota). The layout still works for the session.
+      }
+    }, 200);
+  });
+}
