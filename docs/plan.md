@@ -166,7 +166,43 @@ type Stamped = {
 
 A due date is a day on the student's calendar, not a moment in time: "due Friday" means Friday wherever the student is, so it is stored as a date and an optional time rather than one UTC instant.
 
-Habits, goals, study sessions, flashcards and XP events are added in their own milestones using the same two mixins.
+Habits, goals, study sessions, flashcards and XP events are added in their own milestones using the same two mixins. Milestone 4 added habits and goals:
+
+```ts
+type Habit = {
+  id: string;
+  name: string;                // "Read 20 minutes"
+  days: number;                // the weekdays it is due, as bits: Sunday 1, Monday 2 ... Saturday 64
+  position: number;
+} & Sourced & Stamped;
+
+type HabitCheck = {            // a habit done on a day; taking the tick back marks it deleted
+  habit_id: string;
+  checked_on: string;          // "2026-11-17"
+} & Sourced & Stamped;
+
+type Goal = {
+  id: string;
+  title: string;               // "Read 12 books this year"
+  measure: "number" | "steps" | "weight" | "lift";  // weight and lift arrive with Level Up
+  exercise: string | null;
+  unit: string | null;         // "books"
+  start_value: number | null;
+  target_value: number | null;
+  current_value: number | null;
+  deadline: string | null;     // a calendar day
+  note: string | null;
+  achieved_at: string | null;
+} & Sourced & Stamped;
+
+type GoalStep = {
+  id: string;
+  goal_id: string;
+  title: string;
+  position: number;
+  done_at: string | null;
+} & Sourced & Stamped;
+```
 
 ### "Needs attention"
 
@@ -178,7 +214,7 @@ The centre of the dashboard, and deliberately not an AI feature. It is a pure fu
 | Today | Due today and not done. Earliest first. |
 | At risk | Due soon, and the remaining estimate does not fit the days left. Or a test within 7 days with too few study sessions logged. |
 | Coming up | Due in the next 7 days. |
-| Life | A habit not done today that would break a streak (from Milestone 4). |
+| Life | A habit due today and not done yet, with a streak of two days or more that breaks if today is missed. Longest streak first. (Milestone 4) |
 
 Every item carries a reason in words ("Overdue 1 day", "Test in 3 days, 2 of 5 sessions"). The assistant builds on these results. It does not replace them.
 
@@ -260,6 +296,13 @@ Milestones 1 to 4 are the dashboard the brief asks for. Milestones 5 and 6 are t
 - Assignments and tests appear on the month and week views on the right days.
 - Selecting a day starts a new assignment due that day.
 - Dragging an item to another day changes its due date.
+
+**Milestone 4**
+- Today brings together what needs attention, the week's load, the next test, the day's progress, habits and goals.
+- Habits are set for chosen weekdays and ticked off on their page or on Today. The last two weeks can be filled in.
+- A streak counts the due days done in a row, carries over days a habit is not due, and is flagged while today is still open. Needs attention lists a streak about to break under Life.
+- A goal is a number kept up to date or a list of steps, with an optional deadline, and says whether it is ahead, on track or behind.
+- It all stays after a reload, and browser tests cover it at phone and laptop size.
 
 ## 5. How progress is recorded
 
