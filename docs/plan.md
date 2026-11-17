@@ -106,7 +106,7 @@ flowchart TB
 | Data on the device | Dexie (IndexedDB) for records, Zustand for interface state |
 | AI | Anthropic TypeScript SDK, called from server routes |
 | Validation | Zod |
-| Tests | Vitest for rules, Playwright for flows |
+| Tests | Vitest for rules; Playwright for flows, driving the Edge or Chrome already installed, at phone and laptop sizes, against a production build |
 | Hosting | Vercel |
 
 Versions and reasons are in [research.md, section 4](research.md#4-github-components-and-stack).
@@ -120,44 +120,51 @@ Versions and reasons are in [research.md, section 4](research.md#4-github-compon
 
 This separation is what makes the project something to build on. Swapping local storage for a server, or adding a school data source, replaces layer 3 and leaves the rest alone.
 
-### Data model, first version
+### Data model, as built in Milestone 2
+
+Records live in the browser's own database (IndexedDB, through Dexie), on the student's device and nowhere else. Field names are the ones a server database would use, so accounts can take the data over later without reshaping it.
 
 ```ts
 type Course = {
-  id: string;            // uuid
-  name: string;          // "Algebra II"
-  code: string;          // "ALG"
-  teacher?: string;
+  id: string;                  // uuid
+  name: string;                // "Algebra II"
+  code: string;                // "ALG"
+  position: number;            // the order they were added in
 } & Sourced & Stamped;
 
 type Assignment = {
   id: string;
-  courseId: string | null;
+  course_id: string | null;
   title: string;
-  notes?: string;
+  notes: string | null;
   kind: "homework" | "test" | "quiz" | "project" | "reading" | "other";
-  dueAt: string | null;         // ISO 8601, UTC
-  estimateMin?: number;         // how long the student expects it to take
+  due_date: string | null;     // the student's own calendar day, "2026-11-20"
+  due_time: string | null;     // "17:00:00", or none for "by the end of the day"
+  estimate_min: number | null; // how long the student expects it to take
   status: "todo" | "doing" | "done";
-  completedAt?: string;
-  url?: string;                 // link back to the source, when there is one
+  completed_at: string | null;
+  url: string | null;          // link back to the source, when there is one
 } & Sourced & Stamped;
 
-// Ready for school integration. Only "local" exists in the first version.
+// The one student on the device: their name, school and time zone, and when setup finished.
+type Profile = { id: "me"; display_name: string | null; school: string | null; timezone: string | null; onboarded_at: string | null };
+
+// Ready for school integration. Only "local" exists until then.
 type Sourced = {
-  source: "local" | (string & {});   // later: "canvas", "classroom", ...
-  externalId?: string;
-  readOnly: boolean;
-  lastSyncedAt?: string;
+  source: "local" | (string & {});   // later: the school's system
+  external_id: string | null;
+  read_only: boolean;
 };
 
 // Ready for sync to a server.
 type Stamped = {
-  createdAt: string;
-  updatedAt: string;
-  deletedAt?: string;           // soft delete, so a sync can tell "deleted" from "never existed"
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;   // soft delete, so a sync can tell "deleted" from "never existed"
 };
 ```
+
+A due date is a day on the student's calendar, not a moment in time: "due Friday" means Friday wherever the student is, so it is stored as a date and an optional time rather than one UTC instant.
 
 Habits, goals, study sessions, flashcards and XP events are added in their own milestones using the same two mixins.
 
