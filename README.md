@@ -2,18 +2,18 @@
 
 A student life dashboard for Centennial Academy: school, homework, fitness and personal goals in one place, with AI study help built in.
 
-**Status:** Milestone 1, foundation (2026-11-17). The app shell works on a phone, a tablet and a laptop, installs to a phone's Home Screen and opens with no connection. Today shows sample data until Milestone 2.
+**Status:** Milestone 2, homework (2026-11-17). Add homework by typing it the way you would say it, finish it, take it back, remove it, and see what needs attention; Today runs on it. Everything is saved on the device, works with no connection, and installs to a phone's Home Screen.
 
 **Live, for testing:** https://vivit-dashboard.vercel.app (unlisted and kept out of search engines while the school decides about the seal).
 
-![The app on a laptop, a tablet and a phone](docs/screenshots/m1-overview.png)
+![Today on a laptop, a tablet and a phone](docs/screenshots/m2-overview.png)
 
 ## Put it on your phone
 
 - **iPhone or iPad:** open the link in Safari, tap **Share**, then **Add to Home Screen**.
 - **Android:** open it in Chrome and tap **Install** in the bar under the header, or choose **Install app** from the browser menu.
 
-It gets its own icon, opens full screen like any other app, and works with no connection. Updates arrive on their own.
+It gets its own icon, opens full screen like any other app, and works with no connection. Updates arrive on their own. The first time it opens, it asks for a name and courses. Everything you add stays on that device: there are no accounts yet.
 
 ## The brief
 
@@ -60,8 +60,9 @@ npm run dev
 | `npm run typecheck` | Generate route types and type-check |
 | `npm run lint` | ESLint |
 | `npm test` | Unit tests (Vitest) |
+| `npx playwright test` | Browser tests at phone and laptop size, against a production build on port 3231 (`BASE_URL=<url>` to test a deployed site) |
 | `npm run icons` | Regenerate the app icons from the torch |
-| `node scripts/screenshots.mjs <url> <prefix>` | Screenshots at phone, phone sideways, tablet and laptop sizes |
+| `node scripts/screenshots.mjs <url> <prefix> --seed [--path=/homework]` | Screenshots at phone, phone sideways, tablet and laptop sizes, with a made-up student's week (in Git Bash, prefix with `MSYS_NO_PATHCONV=1`) |
 | `node scripts/check-pwa.mjs <url>` | Checks that a production build installs and opens offline |
 
 ## Documents

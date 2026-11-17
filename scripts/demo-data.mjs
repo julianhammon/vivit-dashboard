@@ -38,11 +38,25 @@ export function demoSeedScript() {
       item("a-7", "c-alg", "Quiz: quadratics", "quiz", 6, null, 20),
     ];
     const profile = { id: "me", display_name: "Alex", school: "Centennial Academy", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, onboarded_at: now, created_at: now, updated_at: now };
-    const db = await new Promise((resolve, reject) => {
-      const request = indexedDB.open("vivit");
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
+    // Wait for the app to have made its database and tables; opening it any
+    // earlier would make an empty one in their way.
+    let db = null;
+    for (let attempt = 0; attempt < 40 && !db; attempt += 1) {
+      const known = (await indexedDB.databases()).some((d) => d.name === "vivit" && d.version >= 10);
+      if (known) {
+        db = await new Promise((resolve, reject) => {
+          const request = indexedDB.open("vivit");
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        if (!db.objectStoreNames.contains("assignments")) {
+          db.close();
+          db = null;
+        }
+      }
+      if (!db) await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    if (!db) throw new Error("The app has not made its database yet.");
     const tx = db.transaction(["profile", "courses", "assignments"], "readwrite");
     tx.objectStore("profile").put(profile);
     for (const c of courses) tx.objectStore("courses").put(c);
