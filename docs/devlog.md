@@ -165,3 +165,53 @@ Screenshots: [Homework](screenshots/m2-homework-overview.png). Both show a made-
 ### Next
 
 Milestone 3, the calendar: month and week views with homework and tests on their days, add from a day, drag to reschedule, and test countdowns.
+
+---
+
+## 2026-11-17 · Milestone 3: the calendar
+
+**Goal for the session:** see the work on a calendar, by month and by week; add something due on a chosen day; move work to another day by dragging; count down to tests. All of it as easy with a finger on a phone as with a mouse.
+
+### What was done
+
+- **Month view.** Homework and tests on their days. A laptop or tablet shows chips on each day; a phone shows dots under each day and the picked day's list below the month.
+- **Week view.** Seven columns on a laptop, seven stacked days on a phone, each with the minutes of work planned on it.
+- **Add from a day.** Pick a day and tap Add: what is typed is due that day.
+- **Drag to reschedule**, with an undo. With a mouse, press and move; with a finger, press and hold for a moment first, so an ordinary swipe still scrolls.
+- **Test countdowns**, nearest first.
+- The view chosen is remembered on each device; the command palette opens either one.
+- Pull request [#5](https://github.com/julianhammon/vivit-dashboard/pull/5), release v0.3.0.
+
+![The month on a laptop, a tablet and a phone](screenshots/m3-overview.png)
+
+The week: [overview](screenshots/m3-week-overview.png).
+
+### Decisions, and why
+
+| Decision | Why |
+|---|---|
+| Adapt the personal version's calendar | It was built from this plan's Milestone 3 and has been in daily use on a phone. Its screens needed only the school's colours and data hooks. |
+| Overdue in solid gold, a passed test in grey | The plan allows three colours and shows urgency by weight and wording. The personal version used red; red is gone here. |
+| A phone drags from the day's list, not the month | A phone's month is too small for chips, so it shows dots; the list under it holds the items to drag onto a day. |
+| Press and hold before a finger drags | Otherwise every swipe that starts on an item would drag it instead of scrolling the page. |
+
+### What was learned
+
+- Git Bash turns an argument like `--path=/calendar` into a Windows file path, so the screenshot script opened a local file and recorded Edge's "File not found" page as the calendar. Setting `MSYS_NO_PATHCONV=1` keeps the argument as written.
+- The development server served a stale page again after another session's production build in the same folder (see Milestone 2). Clearing `.next` and restarting fixed it; the live site never had it.
+- A browser test that reloads straight after changing the view can beat the app's save, which waits a moment after each change. The test now waits for it.
+
+### Checked
+
+| Check | Result |
+|---|---|
+| Type check, lint | Pass |
+| Unit tests | 45 passing; 9 new for the calendar's rules |
+| Browser tests, local production build | 20 passing at phone and laptop size, and 40 of 40 when run twice over. New: items on the right days with countdowns; pick a day and add; drag and undo with a mouse on a laptop and with a finger on a phone; the week view, remembered after a reload; nothing wider than the screen |
+| Browser tests, against the live site | 20 passing |
+| Installs and works offline, on the live site | 9 checks pass |
+| Console | No errors on a fresh load of Calendar, Today and Homework |
+
+### Next
+
+Milestone 4, Today: the Life Hub dashboard, with habits and goals.
