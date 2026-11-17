@@ -54,3 +54,60 @@ Listed in [plan.md, section 6](plan.md#6-risks-and-open-questions). The ones tha
 ### Next
 
 Milestone 1, foundation: scaffold the project, build the design tokens from the seal, and build the app shell to match the mockup.
+
+---
+
+## 2026-11-17 · Milestone 1: foundation, phone-first and installable
+
+**Goal for the session:** start the build week. Make the dashboard work as well on a phone as on a laptop, make it something a phone can install from the website and open like an app, and ship the foundation.
+
+**How the session was run.** With Claude Code, as before. Julian set the direction ("make sure the mobile version is optimized for mobile", then "go ahead on everything") and approved the plan to build.
+
+### What was done
+
+- **Plan 1.1** ([plan.md](plan.md)): phone-first and installable, a layout table for phone, tablet, laptop and desktop, and Milestone 1 widened to include the phone layout, installing and deploying. Committed on its own, before the code.
+- **The app shell** in four shapes. A phone gets a header, a bottom tab bar (Today, Homework, the assistant in the middle, Calendar, More) and drawers for the sidebar and the assistant; a tablet the ribbon, tabs and status bar; a laptop docks the sidebar; a desktop docks the assistant, as in the mockup.
+- **Design tokens from the seal**: gold `#E9B400`, the black and white scales, EB Garamond and Inter, the torch as the small mark.
+- **Panels** that collapse and resize and are remembered per device; `Ctrl K` for the command palette.
+- **Installable**: a web app manifest, icons from the torch, the iPhone's Home Screen settings, and a bar that says how to install (Share, then Add to Home Screen on an iPhone; one Install button where the browser offers it).
+- **Offline**: a service worker that saves the views when it installs and keeps the app's built files, so the installed app opens with no connection.
+- **Tuned for touch**: 16px text fields, finger-sized ribbon and tabs on touch screens, no text selection or link previews when holding controls, no double-tap wait, and on Android the page shrinks above the keyboard.
+- **Deployed** at https://vivit-dashboard.vercel.app, kept out of search engines. Each pull request gets its own preview.
+- Pull request [#1](https://github.com/julianhammon/vivit-dashboard/pull/1), with screenshots and the checks.
+
+![Laptop, tablet and phone](screenshots/m1-overview.png)
+
+Today still shows sample data; Milestone 2 replaces it with real homework.
+
+### Decisions, and why
+
+| Decision | Why |
+|---|---|
+| Build on the personal version's first milestone | Matrix Core, Julian's personal app, grew out of this plan, and its first milestone was this shell in VIVIT's own gold and black. Starting from it, with the iPhone fixes found since, saved a day. The commits here are new and dated today; the code's origin is recorded here and in the commit messages. |
+| An installable web app, not an App Store app | It installs from the website, updates the moment a change is deployed, and needs no app review. It can still be wrapped for the stores later if the school wants. |
+| Data stays in the browser (Dexie, from Milestone 2) | As planned: no accounts and no student data leaving the device before the school approves. It also suits an installed app, which then works fully offline. |
+| No push reminders yet | A reminder needs a server that knows what is due, which is student data on a server. That waits for the school's sign-off, with accounts in Milestone 9. |
+| A solid black status bar on the iPhone | With the translucent kind, current iOS sizes the app short and paints a strip at the bottom itself (WebKit bug 301994). With a solid bar, the app reaches the bottom edge. |
+| Touch sizes follow the pointer, not the width | An iPad, or a phone turned sideways, is wide enough for the tablet shape but is still used with a finger. |
+| An unlisted address, out of search engines | The seal belongs to the school, and whether it may be used publicly is still an open question in the plan. |
+
+### What was learned
+
+- A Vercel project made before its code exists has no framework set, so the first deploy served only the `public` folder and every page was "not found". Setting the project to Next.js fixed it.
+- The command palette's search box set its own 14px text, which overrode the 16px rule, so tapping search would have zoomed an iPhone. Text fields now stay 16px on any touch screen, iPads included.
+- Chrome reports why a site cannot be installed (`Page.getInstallabilityErrors`), which makes "can it be installed" something to check, not just hope.
+
+### Checked
+
+| Check | Result |
+|---|---|
+| Type check, lint | Pass |
+| Unit tests | 13 passing |
+| Production build | Passes; every view is static |
+| Nothing wider than the screen | 320, 393 and 852 px (phone, and sideways), 820 (tablet), 1440 (laptop) |
+| Touch sizes, measured with touch on | Ribbon 56px and tabs 48px on touch screens; 48px and 40px with a mouse |
+| Installs and opens offline, on the live site (`scripts/check-pwa.mjs`) | 7 checks pass: nothing stops installing, the manifest is complete, the service worker takes charge and saves all 9 views, and with the connection cut, Today and Homework open with the tab bar |
+
+### Next
+
+Milestone 2, homework: courses and assignments saved in the browser, quick add with typed dates and the date picker, lists by due date and by course, the "needs attention" rules with unit tests, and a browser test for add, complete and reload.

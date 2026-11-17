@@ -2,11 +2,18 @@
 
 A student life dashboard for Centennial Academy: school, homework, fitness and personal goals in one place, with AI study help built in.
 
-**Status:** Milestone 0, research and plan (2026-11-10). There is no application code yet. The first build milestone starts once the plan is signed off.
+**Status:** Milestone 1, foundation (2026-11-17). The app shell works on a phone, a tablet and a laptop, installs to a phone's Home Screen and opens with no connection. Today shows sample data until Milestone 2.
 
-![App shell concept](docs/design/app-shell-mockup.png)
+**Live, for testing:** https://vivit-dashboard.vercel.app (unlisted and kept out of search engines while the school decides about the seal).
 
-*Concept mockup of the app shell with sample data. See [docs/plan.md](docs/plan.md) for how it gets built.*
+![The app on a laptop, a tablet and a phone](docs/screenshots/m1-overview.png)
+
+## Put it on your phone
+
+- **iPhone or iPad:** open the link in Safari, tap **Share**, then **Add to Home Screen**.
+- **Android:** open it in Chrome and tap **Install** in the bar under the header, or choose **Install app** from the browser menu.
+
+It gets its own icon, opens full screen like any other app, and works with no connection. Updates arrive on their own.
 
 ## The brief
 
@@ -39,6 +46,24 @@ The dashboard grows into five areas. The first version delivers the core of Life
 | **Campus XP** | XP for studying and finishing goals, levels and badges, weekly challenges between classes. Grades and sensitive data never appear in rankings. |
 | **Campus Social** | The school's private space: polls, club and sports announcements, student events, interest groups. Reporting, moderation and privacy controls are part of it from day one. |
 
+## Run it locally
+
+```bash
+npm install
+npm run dev
+```
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server on http://localhost:3000 |
+| `npm run build` | Production build |
+| `npm run typecheck` | Generate route types and type-check |
+| `npm run lint` | ESLint |
+| `npm test` | Unit tests (Vitest) |
+| `npm run icons` | Regenerate the app icons from the torch |
+| `node scripts/screenshots.mjs <url> <prefix>` | Screenshots at phone, phone sideways, tablet and laptop sizes |
+| `node scripts/check-pwa.mjs <url>` | Checks that a production build installs and opens offline |
+
 ## Documents
 
 | File | What is in it |
@@ -48,6 +73,7 @@ The dashboard grows into five areas. The first version delivers the core of Life
 | [docs/devlog.md](docs/devlog.md) | Dated log of each working session: what was done, what was decided and why. |
 | [docs/design/](docs/design/) | Design artefacts: app shell mockup (HTML and PNG) and the typeface comparison sheet. |
 | [docs/brand/](docs/brand/) | The seal in gold, black, white and green, plus the torch cropped from it. |
+| [docs/screenshots/](docs/screenshots/) | Screenshots of each milestone. |
 
 ## How progress is recorded
 
