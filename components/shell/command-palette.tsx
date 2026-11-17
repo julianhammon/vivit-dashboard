@@ -24,12 +24,14 @@ export function CommandPalette() {
   const resetLayout = useUI((s) => s.resetLayout);
   const openEditor = useUI((s) => s.openEditor);
   const setCalendarView = useUI((s) => s.setCalendarView);
+  const openHabit = useUI((s) => s.openHabit);
+  const openGoal = useUI((s) => s.openGoal);
 
   function run(command: AppCommand) {
     setPalette(false);
     command.run({
       go: (href) => router.push(href),
-      ui: { toggleSide, toggleAssistant, resetLayout, openEditor, setCalendarView },
+      ui: { toggleSide, toggleAssistant, resetLayout, openEditor, setCalendarView, openHabit, openGoal },
     });
   }
 
