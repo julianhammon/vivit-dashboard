@@ -1,6 +1,6 @@
 # Build plan
 
-**Version 1, 2026-11-10. Status: proposed, awaiting sign-off.**
+**Version 1.1, 2026-11-17. Status: approved to build by Julian on 2026-11-17.** 1.1 makes the dashboard phone-first and installable: it works as well on a phone as on a laptop, and it can be put on the Home Screen and opened like an app, with no connection.
 
 This is how VIVIT Dashboard gets built: what the first version is, how it is designed, how it is put together, and the order of work. The evidence behind each choice is in [research.md](research.md).
 
@@ -16,6 +16,7 @@ This is how VIVIT Dashboard gets built: what the first version is, how it is des
 | Date picker | Milestone 2 |
 | Calendar | Milestone 3 |
 | Interface toolkit, gold / black / white, Obsidian-style | Milestone 1 |
+| Works on a phone, and installs to the Home Screen as an app | Milestone 1 |
 | AI studying and AI assistance throughout | Milestones 5 and 6 |
 | Ready to integrate with the school over MCP | Built into the data model from Milestone 2, connected in Milestone 11 |
 
@@ -30,6 +31,15 @@ This is how VIVIT Dashboard gets built: what the first version is, how it is des
 *Concept with sample data. Source: [design/app-shell-mockup.html](design/app-shell-mockup.html).*
 
 ### Layout
+
+The same app reshapes itself to the screen. The mockup shows a laptop; on a phone it becomes a phone app.
+
+| Screen | Shape |
+|---|---|
+| Phone, under 768 px | A header, the view, and a tab bar along the bottom: Today, Homework, the assistant in the middle, Calendar, and More. The sidebar and the assistant slide in as drawers. Controls are touch-sized and text inputs are 16 px, so iOS never zooms. |
+| Tablet, 768 px and up | The ribbon, tabs and status bar appear. The sidebar and the assistant are still drawers. |
+| Laptop, 1024 px and up | The sidebar docks on the left. |
+| Desktop, 1280 px and up | The assistant docks on the right: the full layout in the mockup. |
 
 | Region | Purpose |
 |---|---|
@@ -90,7 +100,8 @@ flowchart TB
 |---|---|
 | Framework | Next.js 16 (App Router), React 19, TypeScript |
 | Interface | Tailwind CSS 4, shadcn/ui, Lucide icons |
-| Layout | react-resizable-panels now, dockview later for draggable tab groups |
+| Layout | A CSS grid with its own drag handles for the sidebars; dockview later for draggable tab groups |
+| Installable app | A web app manifest, icons from the torch, and a service worker that keeps the app opening offline |
 | Dates | react-day-picker (picker), chrono-node (typed dates), a calendar library chosen by trial in Milestone 3 |
 | Data on the device | Dexie (IndexedDB) for records, Zustand for interface state |
 | AI | Anthropic TypeScript SDK, called from server routes |
@@ -204,7 +215,7 @@ Each milestone is one branch, one pull request and one tagged release.
 | # | Milestone | What ships | Release |
 |---|---|---|---|
 | 0 | **Research and plan** | This document, the research, the mockup, the repository. | done |
-| 1 | **Foundation** | Project scaffold. Design tokens and fonts from the seal. The app shell: ribbon, sidebars, tabs, status bar, resizable panels, command palette. Empty states. Lint, type-check and test scripts. | `v0.1.0` |
+| 1 | **Foundation** | Project scaffold. Design tokens and fonts from the seal. The app shell: ribbon, sidebars, tabs, status bar, resizable panels, command palette, and a phone layout with a bottom tab bar. Installable to the Home Screen, opens offline. Empty states. Lint, type-check and test scripts. Deployed. | `v0.1.0` |
 | 2 | **Homework** | Courses and assignments: add, edit, complete, undo, delete. Quick add with the date picker and typed dates. Lists by due date and by course. Saved in the browser. The "needs attention" rules with unit tests. | `v0.2.0` |
 | 3 | **Calendar** | Month and week views with assignments and tests on them. Add from a day. Reschedule by dragging. Test countdowns. | `v0.3.0` |
 | 4 | **Today** | The Life Hub dashboard: needs attention, the week's load, next test, daily progress. Habits and goals with streaks. | `v0.4.0` |
@@ -226,7 +237,10 @@ Milestones 1 to 4 are the dashboard the brief asks for. Milestones 5 and 6 are t
 - Both sidebars collapse and resize, and the layout is remembered.
 - `Ctrl+K` opens the command palette and can switch views.
 - Colours and type come from tokens. No colour value is written inline.
-- Screenshots are in `docs/screenshots/`.
+- On a phone: the bottom tab bar, drawers for the sidebar and the assistant, touch-sized controls, and nothing wider than the screen.
+- It installs to the Home Screen on an iPhone (Share, Add to Home Screen) and on Android (Install), opens full screen with the torch icon, and opens with no connection.
+- It is deployed, so it can be installed from a phone.
+- Screenshots at phone, tablet and laptop sizes are in `docs/screenshots/`.
 
 **Milestone 2**
 - A student can add an assignment in under ten seconds, with or without the date picker.
@@ -260,7 +274,7 @@ Milestones 1 to 4 are the dashboard the brief asks for. Milestones 5 and 6 are t
 | Will the school sign off on accounts, rankings, a social space and school data? | These involve student privacy. The decision is the school's. | Milestones 9 to 11 |
 | Are any users under 13? | Changes the consent requirements and how the assistant may be offered. | Milestones 5 and 9 |
 | Who pays for AI usage beyond the project team? | Cost grows with every student. | Wider release |
-| May the project use the seal, and the torch on its own? | The seal belongs to the school. | Making the repository or app public |
+| May the project use the seal, and the torch on its own? | The seal belongs to the school. Until the school says yes, the app is deployed at an unlisted address for testing and kept out of search engines. | Making the repository or app public |
 | What does the assessment require as evidence, and by when? | This plan assumes commits, pull requests, a devlog and screenshots. | Nothing, but worth confirming early |
 | Five hubs is a large scope. | The plan puts the dashboard first so there is a complete, working product at Milestone 4 whatever happens after. | |
 | Does Next.js 16 accept TypeScript 7? Is shadcn's new Base UI default stable for us? | Checked when the project is scaffolded. Fallbacks: TypeScript 6, the Radix option. | |
