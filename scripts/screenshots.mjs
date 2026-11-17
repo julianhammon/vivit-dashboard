@@ -27,6 +27,8 @@ const base = process.argv[2] ?? "http://localhost:3230";
 const prefix = process.argv[3] ?? "shot";
 const seed = process.argv.includes("--seed");
 const pagePath = process.argv.find((a) => a.startsWith("--path="))?.slice("--path=".length) ?? "/";
+// --week opens the calendar on its week view, the way a device that chose it last time would.
+const week = process.argv.includes("--week");
 const outDir = "docs/screenshots";
 
 const SHOTS = [
@@ -131,6 +133,14 @@ try {
       await sleep(3000);
       const seeded = await page.send("Runtime.evaluate", { expression: demoSeedScript(), awaitPromise: true, returnByValue: true });
       if (seeded.exceptionDetails) throw new Error(`Seeding failed: ${seeded.exceptionDetails.exception?.description}`);
+    }
+    if (week) {
+      if (!seed) {
+        await page.send("Page.navigate", { url: `${base}/setup` });
+        await sleep(1500);
+      }
+      // The interface state the app keeps on each device (UI_STORAGE_KEY in lib/ui-constants.ts).
+      await page.send("Runtime.evaluate", { expression: `localStorage.setItem("vivit.ui.v1", JSON.stringify({ calendarView: "week" }))` });
     }
     await page.send("Page.navigate", { url: new URL(pagePath, base).href });
     await sleep(4000); // fonts, hydration, first data
