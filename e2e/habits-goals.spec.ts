@@ -5,6 +5,17 @@ import { expect, test, type Page } from "@playwright/test";
 // show, past days can be filled in; a number goal counts up and is reached;
 // a steps goal moves along with each step; and it all stays after a reload.
 
+// Every test also fails on any error the page throws, hydration mismatches included.
+const pageErrors = new WeakMap<Page, string[]>();
+test.beforeEach(async ({ page }) => {
+  const errors: string[] = [];
+  pageErrors.set(page, errors);
+  page.on("pageerror", (error) => errors.push(error.message.split(/\r?\n/)[0]));
+});
+test.afterEach(async ({ page }) => {
+  expect(pageErrors.get(page) ?? [], "errors thrown in the page").toEqual([]);
+});
+
 const pad = (n: number) => String(n).padStart(2, "0");
 function day(offset: number): string {
   const d = new Date();
