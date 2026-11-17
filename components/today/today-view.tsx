@@ -1,17 +1,23 @@
 "use client";
 
+import { useMemo } from "react";
 import { Plus } from "lucide-react";
 import { ActionButton } from "@/components/common/action-button";
 import { AddFab } from "@/components/common/add-fab";
 import { Card, GroupLabel, Skeleton } from "@/components/common/card";
 import { ViewFrame } from "@/components/common/view-frame";
+import { useHabitProgress } from "@/components/habits/habit-progress";
 import { AssignmentRow } from "@/components/homework/assignment-row";
+import { GoalsTodayCard } from "@/components/today/goals-card";
+import { HabitsCard } from "@/components/today/habits-card";
+import { LifeRow } from "@/components/today/life-row";
 import { useAssignments } from "@/lib/data/assignments";
 import { useCourses } from "@/lib/data/courses";
 import { useProfile } from "@/lib/data/profile";
 import { addDays, formatDuration, formatLongDate, formatShortDate, greeting, startOfDay, todayOrTonight, weekdayInitial, weekdayName } from "@/lib/dates";
 import { DEFAULT_ESTIMATE_MIN, attention, estimateOf, nextTest, workload } from "@/lib/domain/attention";
-import { daysBetween, formatTimeOfDay, fromISODate } from "@/lib/domain/local-date";
+import { streaksAtRisk } from "@/lib/domain/habits";
+import { daysBetween, formatTimeOfDay, fromISODate, toISODate } from "@/lib/domain/local-date";
 import { useUI } from "@/lib/ui-store";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
@@ -26,6 +32,10 @@ export function TodayView() {
   const courses = useCourses();
   const openEditor = useUI((s) => s.openEditor);
 
+  const today = useMemo(() => (now ? startOfDay(now) : null), [now]);
+  // Streaks that break if today is missed: the Life group of Needs attention.
+  const life = streaksAtRisk(useHabitProgress(today).progress);
+
   const items = assignments.data ?? [];
   const courseById = new Map((courses.data ?? []).map((c) => [c.id, c]));
   const ready = Boolean(now) && !assignments.isPending;
@@ -38,9 +48,8 @@ export function TodayView() {
   const doneToday = groups?.doneToday.length ?? 0;
   const totalToday = doneToday + dueNow.length;
   const nextTimed = groups?.today.find((a) => a.due_time);
-  const attentionCount = groups ? groups.overdue.length + groups.today.length + groups.upcoming.length : 0;
+  const attentionCount = groups ? groups.overdue.length + groups.today.length + groups.upcoming.length + life.length : 0;
 
-  const today = now ? startOfDay(now) : null;
   const load = now ? workload(items, now) : [];
   const maxLoad = Math.max(...load, 1);
   const heaviest = load.reduce((best, minutes, i) => (minutes > load[best] ? i : best), 0);
@@ -93,7 +102,15 @@ export function TodayView() {
           <p className="px-3.5 py-3 text-[13.5px] text-ink-2">Check the connection, then pull down or switch back to the app to try again.</p>
         </Card>
       ) : items.length === 0 ? (
-        <Welcome name={firstName} onAdd={() => openEditor()} />
+        <>
+          <Welcome name={firstName} onAdd={() => openEditor()} />
+          {now && today && (
+            <div className="mt-3 grid grid-cols-1 items-start gap-3.5 @[700px]:grid-cols-2">
+              <HabitsCard today={today} />
+              <GoalsTodayCard now={now} />
+            </div>
+          )}
+        </>
       ) : (
         <>
           <div className="mt-[18px] grid grid-cols-2 gap-3 @[640px]:grid-cols-4">
@@ -161,6 +178,16 @@ export function TodayView() {
                         </ul>
                       </div>
                     ))}
+                  {life.length > 0 && today && (
+                    <div>
+                      <GroupLabel>Life · {life.length}</GroupLabel>
+                      <ul>
+                        {life.map((item) => (
+                          <LifeRow key={item.habit.id} item={item} date={toISODate(today)} />
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               )}
             </Card>
@@ -227,6 +254,9 @@ export function TodayView() {
                   </p>
                 )}
               </Card>
+
+              {today && <HabitsCard today={today} />}
+              {now && <GoalsTodayCard now={now} />}
             </div>
           </div>
         </>
