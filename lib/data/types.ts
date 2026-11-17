@@ -21,8 +21,8 @@ export const KIND_LABEL: Record<Kind, string> = {
 export type Status = "todo" | "doing" | "done";
 
 /** Where a record came from. Only "local" exists until the school's system is connected. */
-type Sourced = { source: string; external_id: string | null; read_only: boolean };
-type Stamped = { created_at: string; updated_at: string; deleted_at: string | null };
+export type Sourced = { source: string; external_id: string | null; read_only: boolean };
+export type Stamped = { created_at: string; updated_at: string; deleted_at: string | null };
 
 /** The one student on this device. */
 export type Profile = {
@@ -68,3 +68,52 @@ export type AssignmentDraft = {
   estimate_min: number | null;
   notes: string | null;
 };
+
+/** A habit: something done on chosen weekdays, ticked off day by day. */
+export type Habit = {
+  id: string;
+  name: string;
+  /** Weekdays it is due, as bits: Sunday 1, Monday 2 ... Saturday 64. */
+  days: number;
+  position: number;
+} & Sourced &
+  Stamped;
+
+/** A habit done on a day. Taking the tick back marks it deleted, like any other record. */
+export type HabitCheck = {
+  habit_id: string;
+  checked_on: string;
+} & Sourced &
+  Stamped;
+
+/**
+ * What a goal is measured by. Body weight and a lift follow the weigh-ins and
+ * workouts that arrive with Level Up (Milestone 7); until then a goal is a
+ * number kept by hand or a list of steps.
+ */
+export type GoalMeasure = "weight" | "lift" | "number" | "steps";
+
+export type Goal = {
+  id: string;
+  title: string;
+  measure: GoalMeasure;
+  exercise: string | null;
+  /** For a number goal: what it is counted in, like "books". */
+  unit: string | null;
+  start_value: number | null;
+  target_value: number | null;
+  current_value: number | null;
+  deadline: string | null;
+  note: string | null;
+  achieved_at: string | null;
+} & Sourced &
+  Stamped;
+
+export type GoalStep = {
+  id: string;
+  goal_id: string;
+  title: string;
+  position: number;
+  done_at: string | null;
+} & Sourced &
+  Stamped;
