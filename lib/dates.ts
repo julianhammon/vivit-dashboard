@@ -29,10 +29,9 @@ export function roundUpMinutes(d: Date, step: number): Date {
   return new Date(Math.ceil(d.getTime() / ms) * ms);
 }
 
-export function greeting(hour: number): string {
-  if (hour >= 5 && hour < 12) return "Good morning.";
-  if (hour >= 12 && hour < 17) return "Good afternoon.";
-  return "Good evening.";
+export function greeting(hour: number, name?: string | null): string {
+  const words = hour >= 5 && hour < 12 ? "Good morning" : hour >= 12 && hour < 17 ? "Good afternoon" : "Good evening";
+  return name ? `${words}, ${name}.` : `${words}.`;
 }
 
 /** "tonight" from 5 PM until 5 AM, "today" otherwise. */

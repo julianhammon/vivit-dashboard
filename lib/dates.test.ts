@@ -21,6 +21,11 @@ describe("greeting", () => {
     expect(greeting(17)).toBe("Good evening.");
     expect(greeting(23)).toBe("Good evening.");
   });
+
+  it("uses the name when there is one", () => {
+    expect(greeting(9, "Julian")).toBe("Good morning, Julian.");
+    expect(greeting(20, "")).toBe("Good evening.");
+  });
 });
 
 describe("todayOrTonight", () => {
