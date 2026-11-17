@@ -138,7 +138,7 @@ try {
   const workerOn = await waitFor(`!!navigator.serviceWorker.controller`, 15_000);
   check("the service worker takes charge of the page", workerOn);
   await waitFor(`caches.keys().then((keys) => keys.some((k) => k.startsWith("vivit-pages")))`, 15_000);
-  const savedViews = await evaluate(`caches.open("vivit-pages-v1").then((c) => c.keys()).then((keys) => keys.length)`);
+  const savedViews = await evaluate(`caches.keys().then((names) => names.find((n) => n.startsWith("vivit-pages"))).then((name) => caches.open(name)).then((c) => c.keys()).then((keys) => keys.length)`);
   check("the views are saved for offline use", savedViews >= 5, `${savedViews} saved`);
 
   console.log("With the connection cut");
