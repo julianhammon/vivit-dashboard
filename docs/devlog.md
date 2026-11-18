@@ -215,3 +215,55 @@ The week: [overview](screenshots/m3-week-overview.png).
 ### Next
 
 Milestone 4, Today: the Life Hub dashboard, with habits and goals.
+
+---
+
+## 2026-11-17 · Milestone 4: Today, habits and goals
+
+**Goal for the session:** finish Today, the Life Hub dashboard, with habits and goals. Habits are ticked off day by day with streaks that are fair, goals say whether they are on track, and a streak about to break shows up with the rest of what needs attention.
+
+### What was done
+
+- **Habits.** Due on chosen days (every day, weekdays, weekends, or any mix of days) and ticked off on the Habits and goals page or on Today. Each shows its streak, its strength and its last 14 days, any of which can be filled in.
+- **Streaks.** Due days done in a row. Days a habit is not due are skipped, and today breaks a streak only once it is over; until then the habit says "streak at risk".
+- **Goals.** A number kept up to date, or a list of steps to tick, with an optional deadline. Each is ahead, on track or behind, and a reached goal moves to Reached.
+- **Today.** A Habits card and a Goals card. Needs attention gains the Life group from the plan: a habit due today with a streak of two days or more that breaks if today is missed.
+- **Data model.** Four new tables (habits, the days each was done, goals, goal steps) with the same source and change fields as homework. The plan now lists them, with Milestone 4's done-means.
+- The demo week has habits and goals too, so the screenshots look like a real student's week.
+- Pull request [#7](https://github.com/julianhammon/vivit-dashboard/pull/7), release v0.4.0.
+
+![Habits and goals on a laptop, a tablet and a phone](screenshots/m4-overview.png)
+
+Today: [overview](screenshots/m4-today-overview.png).
+
+### Decisions, and why
+
+| Decision | Why |
+|---|---|
+| A strength score beside the streak | The research for Milestone 0 found that a strict streak punishes one missed day. Strength moves a step with every due day, so a miss dents it instead of wiping it out. |
+| Streaks skip days a habit is not due; today counts only once it is over | A Monday, Wednesday, Friday habit should not break over the weekend, and a habit not done yet at breakfast is at risk, not lost. |
+| Life lists streaks of two days or more | A one-day streak is not worth an alert. The Habits card still lists every habit due today. |
+| Habits and goals carry the same source and change fields as homework | The plan said so, and nothing had been released, so it cost nothing now and saves a migration when accounts arrive. Taking a tick back or removing anything marks it deleted, so a sync can tell. |
+| Number and steps goals only, for now | Body weight and lift goals follow weigh-ins and workouts, which arrive with Level Up (Milestone 7). |
+| No XP yet | Campus XP is Milestone 8, so the personal version's XP messages were left out. |
+
+### What was learned
+
+- Reading the plan again before the pull request caught two things the port from the personal version had missed: the Life group in Needs attention, and the rule that every record carries the source and change fields.
+- A browser test that leaves a page straight after saving can cut the database's write short. The tests now wait to see what was saved on screen before moving on, as a person would.
+- Days before a habit was created cannot be ticked, so a test that needs a streak writes the history straight into the database, the way days of use would.
+
+### Checked
+
+| Check | Result |
+|---|---|
+| Type check, lint | Pass |
+| Unit tests | 64 passing; 19 new for habits and goals |
+| Browser tests, local production build | 34 passing at phone and laptop size, and 68 of 68 when run twice over. New: a habit added, ticked and kept after a reload; a streak that counts, warns and grows; ticking a habit on Today; Life in Needs attention, ticked there and taken back; a number goal reached; a steps goal with a deadline and its pace; nothing wider than the screen. Each fails on any error the page throws |
+| Browser tests, against the live site | 34 passing |
+| Installs and works offline, on the live site | 9 checks pass |
+| Console | No errors on a fresh load of Today, Habits and goals, Homework and Calendar, or when opening the habit and goal editors |
+
+### Next
+
+Milestone 5, the assistant: plan my evening, break an assignment into steps, quick add in plain language, and flashcards and quizzes from notes, with a confirmation before any change. It is the first milestone that needs a server and an AI key, so how the AI is paid for and kept from misuse on a site with no accounts is settled first.
