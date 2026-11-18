@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { CalendarDays, CalendarRange, PanelLeft, PanelRight, Plus, RotateCcw } from "lucide-react";
+import { CalendarDays, CalendarRange, Flag, PanelLeft, PanelRight, Plus, RotateCcw, Target } from "lucide-react";
 import { VIEWS } from "@/lib/nav";
 import type { CalendarView } from "@/lib/ui-store";
 
@@ -16,6 +16,8 @@ export type CommandContext = {
     resetLayout: () => void;
     openEditor: (options?: { id?: string | null; date?: string | null }) => void;
     setCalendarView: (view: CalendarView) => void;
+    openHabit: (id?: string | null) => void;
+    openGoal: (id?: string | null) => void;
   };
 };
 
@@ -44,6 +46,24 @@ export const COMMANDS: AppCommand[] = [
     keywords: ["new", "create", "homework", "test", "quiz", "due"],
     icon: Plus,
     run: (ctx) => ctx.ui.openEditor(),
+  },
+  {
+    id: "habit.add",
+    group: "Homework",
+    title: "Add a habit",
+    description: "Start tracking something to do regularly, every day or on chosen days, with a streak and a strength score.",
+    keywords: ["habit", "streak", "routine", "daily"],
+    icon: Target,
+    run: (ctx) => ctx.ui.openHabit(),
+  },
+  {
+    id: "goal.add",
+    group: "Homework",
+    title: "Add a long-term goal",
+    description: "Set a goal with a deadline: a number to reach, like books read, or steps to tick off.",
+    keywords: ["goal", "target", "deadline", "milestone", "plan"],
+    icon: Flag,
+    run: (ctx) => ctx.ui.openGoal(null),
   },
   {
     id: "calendar.month",

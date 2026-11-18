@@ -1,10 +1,10 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import Dexie, { type EntityTable } from "dexie";
+import Dexie, { type EntityTable, type Table } from "dexie";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
-import type { Assignment, Course, Profile } from "@/lib/data/types";
+import type { Assignment, Course, Goal, GoalStep, Habit, HabitCheck, Profile, Sourced, Stamped } from "@/lib/data/types";
 
 // The browser's own database (IndexedDB, through Dexie). Everything a student
 // adds is kept here, on this device, and nowhere else: no account, no server.
@@ -15,6 +15,10 @@ export const db = new Dexie("vivit") as Dexie & {
   profile: EntityTable<Profile, "id">;
   courses: EntityTable<Course, "id">;
   assignments: EntityTable<Assignment, "id">;
+  habits: EntityTable<Habit, "id">;
+  habit_checks: Table<HabitCheck, [string, string]>;
+  goals: EntityTable<Goal, "id">;
+  goal_steps: EntityTable<GoalStep, "id">;
 };
 
 // Indexes only; every field is stored. Records are few, so filtering happens in memory.
@@ -22,6 +26,15 @@ db.version(1).stores({
   profile: "id",
   courses: "id, position",
   assignments: "id, course_id, due_date, status",
+});
+
+// Milestone 4: habits and goals. A habit is ticked at most once a day, so its
+// checks are keyed by habit and day together.
+db.version(2).stores({
+  habits: "id, position",
+  habit_checks: "[habit_id+checked_on], habit_id, checked_on",
+  goals: "id",
+  goal_steps: "id, goal_id, position",
 });
 
 export type Result<T> = { data: T | undefined; isPending: boolean; isError: boolean };
@@ -66,3 +79,8 @@ export function saver<TVars, TOut = void>(write: (vars: TVars) => Promise<TOut>,
 }
 
 export const now = () => new Date().toISOString();
+
+/** The fields every record made on this device starts with: made here, by the student, not deleted. */
+export function newRecord(stamp = now()): Sourced & Stamped {
+  return { source: "local", external_id: null, read_only: false, created_at: stamp, updated_at: stamp, deleted_at: null };
+}

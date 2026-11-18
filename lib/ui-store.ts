@@ -30,14 +30,23 @@ export type CalendarView = "month" | "week";
  */
 export type EditorState = { open: boolean; id: string | null; date: string | null; nonce: number };
 
+/** A small panel: the habit editor or the goal editor (`id` null adds one). */
+export type PanelState = { open: boolean; nonce: number; id: string | null };
+
 type UIState = Persisted & {
   /** Slide-over panel shown on screens too narrow to dock it. */
   drawer: Drawer;
   paletteOpen: boolean;
   editor: EditorState;
+  habit: PanelState;
+  goal: PanelState;
 
   openEditor: (options?: { id?: string | null; date?: string | null }) => void;
   closeEditor: () => void;
+  openHabit: (id?: string | null) => void;
+  closeHabit: () => void;
+  openGoal: (id?: string | null) => void;
+  closeGoal: () => void;
 
   toggleSide: () => void;
   toggleAssistant: () => void;
@@ -72,6 +81,8 @@ export const useUI = create<UIState>()((set) => ({
   drawer: "none",
   paletteOpen: false,
   editor: { open: false, id: null, date: null, nonce: 0 },
+  habit: { open: false, nonce: 0, id: null },
+  goal: { open: false, nonce: 0, id: null },
 
   openEditor: (options) =>
     set((s) => ({
@@ -80,6 +91,10 @@ export const useUI = create<UIState>()((set) => ({
       paletteOpen: false,
     })),
   closeEditor: () => set((s) => ({ editor: { ...s.editor, open: false } })),
+  openHabit: (id) => set((s) => ({ habit: { open: true, nonce: s.habit.nonce + 1, id: id ?? null }, drawer: "none", paletteOpen: false })),
+  closeHabit: () => set((s) => ({ habit: { ...s.habit, open: false } })),
+  openGoal: (id) => set((s) => ({ goal: { open: true, nonce: s.goal.nonce + 1, id: id ?? null }, drawer: "none", paletteOpen: false })),
+  closeGoal: () => set((s) => ({ goal: { ...s.goal, open: false } })),
 
   // The same control docks or undocks the panel on a wide screen and opens it
   // as a drawer on a narrow one.

@@ -3,6 +3,8 @@
 import { useEffect, useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
 import { AssignmentEditor } from "@/components/homework/assignment-editor";
+import { GoalEditor } from "@/components/goals/goal-editor";
+import { HabitEditor } from "@/components/habits/habit-editor";
 import { AssistantContent } from "@/components/shell/assistant";
 import { SetupGate } from "@/components/shell/setup-gate";
 import { CommandPalette } from "@/components/shell/command-palette";
@@ -159,6 +161,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <CommandPalette />
       <AssignmentEditor />
+      <HabitEditor />
+      <GoalEditor />
       <SetupGate />
     </div>
   );
