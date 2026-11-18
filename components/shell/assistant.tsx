@@ -10,13 +10,12 @@ import type { OpenTarget, Proposal } from "@/lib/assistant/protocol";
 import { useAssistant, type ChatMessage, type ChatProposal } from "@/lib/assistant/store";
 import { useAssignments } from "@/lib/data/assignments";
 import { useCourses } from "@/lib/data/courses";
-import { useDecks } from "@/lib/data/study";
+import { useDecks, useStartFocus } from "@/lib/data/study";
 import { KIND_LABEL } from "@/lib/data/types";
 import { addMinutes, formatClock, formatDuration, formatShortDate, roundUpMinutes, todayOrTonight } from "@/lib/dates";
 import { DEFAULT_ESTIMATE_MIN, attention, nextTest, suggestedOrder } from "@/lib/domain/attention";
 import { formatTimeOfDay, fromISODate } from "@/lib/domain/local-date";
 import { viewForPath } from "@/lib/nav";
-import { soon } from "@/lib/soon";
 import { useUI } from "@/lib/ui-store";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
@@ -107,6 +106,7 @@ function SuggestedOrder() {
   const now = useNow();
   const assignments = useAssignments();
   const openEditor = useUI((s) => s.openEditor);
+  const startFocus = useStartFocus();
   const groups = now && assignments.data ? attention(assignments.data, now) : null;
   if (!groups) return null;
   const plan = suggestedOrder(groups);
@@ -142,7 +142,12 @@ function SuggestedOrder() {
             ))}
           </ol>
           <div className="mt-3.5 flex flex-wrap gap-2">
-            <ActionButton tone="gold" onClick={() => soon("The focus timer", "Milestone 6")}>
+            <ActionButton
+              tone="gold"
+              onClick={() =>
+                startFocus.mutate({ id: crypto.randomUUID(), kind: "focus", minutes: 25, label: first.title, assignment_id: first.id, deck_id: null, at: new Date() })
+              }
+            >
               <Clock />
               Start focus
             </ActionButton>

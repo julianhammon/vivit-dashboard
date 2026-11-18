@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { FocusPill } from "@/components/shell/focus-pill";
 import { useAssignments } from "@/lib/data/assignments";
 import { formatClock, weekdayAbbr } from "@/lib/dates";
 import { isOpen } from "@/lib/domain/attention";
@@ -34,6 +35,7 @@ export function StatusBar() {
           {state}
         </span>
         <span className="flex-1" />
+        <FocusPill />
         {assignments.data && (
           <span>
             <b className="font-medium text-ink-2 tabular">{open}</b> open

@@ -6,6 +6,7 @@ import { AddFab } from "@/components/common/add-fab";
 import { Card, Skeleton } from "@/components/common/card";
 import { chipButton, primaryButton } from "@/components/common/sheet";
 import { ViewFrame } from "@/components/common/view-frame";
+import { FocusCard } from "@/components/study/focus-card";
 import { CourseCode } from "@/components/study/parts";
 import { count, summarize, testTopic, type DeckSummary, type TestSummary } from "@/components/study/summary";
 import { useAssignments } from "@/lib/data/assignments";
@@ -60,6 +61,7 @@ export function StudyView() {
         </div>
       ) : (
         <>
+          <FocusCard />
           {study.decks.length === 0 && <GettingStarted onMake={() => openNotes()} />}
           <TestsCard tests={study.tests} />
           {study.decks.length > 0 && (

@@ -129,10 +129,29 @@ export type Deck = {
 } & Sourced &
   Stamped;
 
+/** Where a card is in spaced repetition (FSRS): 0 new, 1 learning, 2 review, 3 relearning. */
+export type CardState = 0 | 1 | 2 | 3;
+
+/** How well a card was known: 1 Again, 2 Hard, 3 Good, 4 Easy. */
+export type Grade = 1 | 2 | 3 | 4;
+
+/** A card's memory, as FSRS keeps it (ts-fsrs field names): when it is due next and how well it is held. */
+export type MemoryState = {
+  due: string;
+  stability: number;
+  difficulty: number;
+  elapsed_days: number;
+  scheduled_days: number;
+  learning_steps: number;
+  reps: number;
+  lapses: number;
+  state: CardState;
+  last_review: string | null;
+};
+
 /**
- * A flashcard: a question on the front, the answer on the back, and three
- * wrong answers for multiple-choice quizzes. Spaced repetition adds its
- * schedule in Milestone 6.
+ * A flashcard: a question on the front, the answer on the back, three wrong
+ * answers for multiple-choice quizzes, and its spaced-repetition memory.
  */
 export type StudyCard = {
   id: string;
@@ -141,5 +160,40 @@ export type StudyCard = {
   back: string;
   distractors: string[];
   position: number;
+} & MemoryState &
+  Sourced &
+  Stamped;
+
+/** One answer in a review, with the card's memory before it, so the answer can be taken back. */
+export type CardReview = {
+  id: string;
+  card_id: string;
+  deck_id: string;
+  rating: Grade;
+  reviewed_at: string;
+  before: MemoryState;
+} & Sourced &
+  Stamped;
+
+/** A timed stretch of focus, or the break after one. Time is worked out from when it started, never counted on the device. */
+export type FocusSession = {
+  id: string;
+  kind: "focus" | "break";
+  started_at: string;
+  minutes: number;
+  stopped_at: string | null;
+  label: string | null;
+  assignment_id: string | null;
+  deck_id: string | null;
+} & Sourced &
+  Stamped;
+
+/** A finished quiz on a deck. */
+export type QuizAttempt = {
+  id: string;
+  deck_id: string;
+  correct: number;
+  total: number;
+  taken_at: string;
 } & Sourced &
   Stamped;

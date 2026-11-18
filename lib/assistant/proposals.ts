@@ -3,6 +3,7 @@
 import type { AssignmentChanges, Proposal } from "@/lib/assistant/protocol";
 import { db, newRecord, now } from "@/lib/data/db";
 import type { Assignment } from "@/lib/data/types";
+import { newMemory } from "@/lib/domain/memory";
 
 // What happens when the student presses Confirm on something the assistant
 // proposed: the change is made on this device, and a way to take it back is
@@ -115,7 +116,16 @@ export async function applyProposal(p: Proposal): Promise<Applied> {
         const position = await db.decks.count();
         await db.decks.add({ id, title: p.title.trim(), course_id, assignment_id: p.assignment_id, position, ...newRecord(stamp) });
         await db.cards.bulkAdd(
-          p.cards.map((c, i) => ({ id: crypto.randomUUID(), deck_id: id, front: c.front, back: c.back, distractors: c.distractors.slice(0, 3), position: i, ...newRecord(stamp) })),
+          p.cards.map((c, i) => ({
+            id: crypto.randomUUID(),
+            deck_id: id,
+            front: c.front,
+            back: c.back,
+            distractors: c.distractors.slice(0, 3),
+            position: i,
+            ...newMemory(stamp),
+            ...newRecord(stamp),
+          })),
         );
       });
       return { label: `Saved ${p.cards.length} flashcards as ${quote(p.title)}`, undo: { kind: "remove-deck", id } };
