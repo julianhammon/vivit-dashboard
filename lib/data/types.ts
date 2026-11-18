@@ -117,3 +117,29 @@ export type GoalStep = {
   done_at: string | null;
 } & Sourced &
   Stamped;
+
+/** A set of flashcards, often for one test. */
+export type Deck = {
+  id: string;
+  title: string;
+  course_id: string | null;
+  /** The test or quiz it is for, when there is one. */
+  assignment_id: string | null;
+  position: number;
+} & Sourced &
+  Stamped;
+
+/**
+ * A flashcard: a question on the front, the answer on the back, and three
+ * wrong answers for multiple-choice quizzes. Spaced repetition adds its
+ * schedule in Milestone 6.
+ */
+export type StudyCard = {
+  id: string;
+  deck_id: string;
+  front: string;
+  back: string;
+  distractors: string[];
+  position: number;
+} & Sourced &
+  Stamped;

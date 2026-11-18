@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import Dexie, { type EntityTable, type Table } from "dexie";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
-import type { Assignment, Course, Goal, GoalStep, Habit, HabitCheck, Profile, Sourced, Stamped } from "@/lib/data/types";
+import type { Assignment, Course, Deck, Goal, GoalStep, Habit, HabitCheck, Profile, Sourced, Stamped, StudyCard } from "@/lib/data/types";
 
 // The browser's own database (IndexedDB, through Dexie). Everything a student
 // adds is kept here, on this device, and nowhere else: no account, no server.
@@ -19,6 +19,8 @@ export const db = new Dexie("vivit") as Dexie & {
   habit_checks: Table<HabitCheck, [string, string]>;
   goals: EntityTable<Goal, "id">;
   goal_steps: EntityTable<GoalStep, "id">;
+  decks: EntityTable<Deck, "id">;
+  cards: EntityTable<StudyCard, "id">;
 };
 
 // Indexes only; every field is stored. Records are few, so filtering happens in memory.
@@ -35,6 +37,12 @@ db.version(2).stores({
   habit_checks: "[habit_id+checked_on], habit_id, checked_on",
   goals: "id",
   goal_steps: "id, goal_id, position",
+});
+
+// Milestone 5: flashcard decks and their cards.
+db.version(3).stores({
+  decks: "id, position",
+  cards: "id, deck_id, position",
 });
 
 export type Result<T> = { data: T | undefined; isPending: boolean; isError: boolean };
