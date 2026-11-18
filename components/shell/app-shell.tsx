@@ -18,6 +18,7 @@ import { StatusBar } from "@/components/shell/status-bar";
 import { TabBar } from "@/components/shell/tab-bar";
 import { DeckPanel } from "@/components/study/deck-panel";
 import { NotesDialog } from "@/components/study/notes-dialog";
+import { QuizSession } from "@/components/study/quiz-session";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { viewForPath } from "@/lib/nav";
 import { ASST, BREAKPOINT, SIDE } from "@/lib/ui-constants";
@@ -167,6 +168,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <GoalEditor />
       <NotesDialog />
       <DeckPanel />
+      <QuizSession />
       <SetupGate />
     </div>
   );
