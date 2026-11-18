@@ -11,6 +11,8 @@
 // --seed fills the browser's database with a made-up student's week first
 // (scripts/demo-data.mjs); without it a fresh browser lands on setup.
 // --path picks the page; Today by default.
+// --click=<css selector> clicks that element once the page is up, like a
+// button that opens a dialog or starts a timer.
 // --chat shows the assistant with a sample conversation (no AI is called),
 // opening it as a drawer on screens too narrow to dock it.
 //
@@ -32,6 +34,7 @@ const pagePath = process.argv.find((a) => a.startsWith("--path="))?.slice("--pat
 // --week opens the calendar on its week view, the way a device that chose it last time would.
 const week = process.argv.includes("--week");
 const chat = process.argv.includes("--chat");
+const click = process.argv.find((a) => a.startsWith("--click="))?.slice("--click=".length) ?? null;
 const outDir = "docs/screenshots";
 
 const SHOTS = [
@@ -154,6 +157,10 @@ try {
     }
     await page.send("Page.navigate", { url: new URL(pagePath, base).href });
     await sleep(4000); // fonts, hydration, first data
+    if (click) {
+      await page.send("Runtime.evaluate", { expression: `document.querySelector(${JSON.stringify(click)})?.click()` });
+      await sleep(1500);
+    }
     if (chat && shot.width < 1280) {
       // Docked from 1280 px; narrower screens open it as a drawer from the tab bar or the ribbon.
       await page.send("Runtime.evaluate", {
