@@ -1,53 +1,79 @@
 "use client";
 
-import { ListChecks, Sparkles } from "lucide-react";
+import { ListChecks, RotateCcw, Sparkles } from "lucide-react";
 import { ActionButton } from "@/components/common/action-button";
 import { AddFab } from "@/components/common/add-fab";
 import { Card, Skeleton } from "@/components/common/card";
-import { chipButton, primaryButton } from "@/components/common/sheet";
+import { MasteryBar, chipButton, primaryButton } from "@/components/common/sheet";
 import { ViewFrame } from "@/components/common/view-frame";
 import { FocusCard } from "@/components/study/focus-card";
 import { CourseCode } from "@/components/study/parts";
 import { count, summarize, testTopic, type DeckSummary, type TestSummary } from "@/components/study/summary";
 import { useAssignments } from "@/lib/data/assignments";
 import { useCourses } from "@/lib/data/courses";
-import { useCards, useDecks } from "@/lib/data/study";
+import { useCards, useDecks, useQuizAttempts } from "@/lib/data/study";
 import { KIND_LABEL } from "@/lib/data/types";
 import { formatShortDate, startOfDay } from "@/lib/dates";
 import { fromISODate } from "@/lib/domain/local-date";
+import { percent } from "@/lib/domain/srs";
 import { useUI } from "@/lib/ui-store";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
-/** Study Arena: the tests coming up, the flashcard decks, and a quiz on any of them. */
+/** Study Arena: what is due for review, the focus timer, the tests coming up and how well each is known, and the decks. */
 export function StudyView() {
   const now = useNow();
   const decks = useDecks();
   const cards = useCards();
   const courses = useCourses();
   const assignments = useAssignments();
+  const quizzes = useQuizAttempts();
   const openNotes = useUI((s) => s.openNotes);
+  const openReview = useUI((s) => s.openReview);
 
   const ready = Boolean(now) && !decks.isPending && !cards.isPending && !courses.isPending && !assignments.isPending;
   const study =
     ready && now
-      ? summarize({ decks: decks.data ?? [], cards: cards.data ?? [], courses: courses.data ?? [], assignments: assignments.data ?? [] }, startOfDay(now))
+      ? summarize(
+          { decks: decks.data ?? [], cards: cards.data ?? [], courses: courses.data ?? [], assignments: assignments.data ?? [], quizzes: quizzes.data ?? [] },
+          startOfDay(now),
+          now,
+        )
       : null;
 
-  const lede = !study
-    ? " "
-    : study.decks.length === 0
-      ? "Turn your notes into flashcards, then quiz yourself on them."
-      : `${count(study.decks.length, "deck")}, ${count(cards.data?.length ?? 0, "card")}.`;
+  // The next test with flashcards, and how well they are known.
+  const nextTest = study?.tests.find((t) => t.cards > 0);
+  let lede: React.ReactNode = " ";
+  if (study) {
+    if (study.decks.length === 0) lede = "Turn your notes into flashcards, then quiz yourself on them.";
+    else {
+      const due = study.due > 0 ? <b className="font-medium text-ink">{count(study.due, "card")} to review.</b> : <b className="font-medium text-ink">Nothing to review right now.</b>;
+      const test = nextTest ? ` ${nextTest.test.title} ${nextTest.days === 0 ? "is today" : `in ${count(nextTest.days, "day")}`}, ${percent(nextTest.mastery)} known.` : "";
+      lede = (
+        <>
+          {due}
+          {test}
+        </>
+      );
+    }
+  }
 
   return (
     <ViewFrame
       view="study"
       actions={
-        <ActionButton tone="gold" onClick={() => openNotes()}>
-          <Sparkles />
-          Make flashcards
-        </ActionButton>
+        <>
+          {study && study.due > 0 && (
+            <ActionButton tone="gold" onClick={() => openReview(null)}>
+              <RotateCcw />
+              Review {study.due}
+            </ActionButton>
+          )}
+          <ActionButton tone={study && study.due > 0 ? undefined : "gold"} onClick={() => openNotes()}>
+            <Sparkles />
+            Make flashcards
+          </ActionButton>
+        </>
       }
     >
       <p className="label-caps text-[10.5px] tracking-[0.17em] text-gold">Study Arena</p>
@@ -61,6 +87,7 @@ export function StudyView() {
         </div>
       ) : (
         <>
+          {study.due > 0 && <ReviewBanner due={study.due} onReview={() => openReview(null)} />}
           <FocusCard />
           {study.decks.length === 0 && <GettingStarted onMake={() => openNotes()} />}
           <TestsCard tests={study.tests} />
@@ -79,6 +106,21 @@ export function StudyView() {
 
       <AddFab label="Make flashcards" onClick={() => openNotes()} />
     </ViewFrame>
+  );
+}
+
+/** Cards due for review, with the button that starts it: on a phone the header's actions are out of sight. */
+function ReviewBanner({ due, onReview }: { due: number; onReview: () => void }) {
+  return (
+    <section className="mt-[18px] flex items-center gap-3 rounded-lg border border-gold-line bg-gold/[0.045] px-3.5 py-3" data-review-banner>
+      <RotateCcw className="size-[18px] shrink-0 text-gold" strokeWidth={1.8} />
+      <p className="min-w-0 flex-1 text-[13.5px] leading-snug text-ink pointer-coarse:text-[15px]">
+        <b className="font-medium">{count(due, "card")}</b> {due === 1 ? "is" : "are"} due for review. Spaced repetition brings each back just before you would forget it.
+      </p>
+      <button type="button" onClick={onReview} className={cn(primaryButton, "shrink-0")}>
+        Review
+      </button>
+    </section>
   );
 }
 
@@ -120,9 +162,8 @@ function TestsCard({ tests }: { tests: TestSummary[] }) {
 function TestRow({ t }: { t: TestSummary }) {
   const openNotes = useUI((s) => s.openNotes);
   const openQuiz = useUI((s) => s.openQuiz);
-  const { test, course, days, decks, quizDeck } = t;
-  const cardsMade = decks.reduce((n, d) => n + d.cards.length, 0);
-  const meta = [course?.name, KIND_LABEL[test.kind], formatShortDate(fromISODate(test.due_date as string)), cardsMade > 0 ? count(cardsMade, "card") : null]
+  const { test, course, days, quizDeck, cards, mastery } = t;
+  const meta = [course?.name, KIND_LABEL[test.kind], formatShortDate(fromISODate(test.due_date as string)), cards > 0 ? count(cards, "card") : null]
     .filter(Boolean)
     .join(" · ");
 
@@ -146,6 +187,12 @@ function TestRow({ t }: { t: TestSummary }) {
       <span className="min-w-0">
         <span className="block truncate text-[13.5px] text-ink pointer-coarse:text-[15px]">{test.title}</span>
         <span className="block truncate text-[11.5px] text-ink-3 pointer-coarse:text-[12.5px]">{meta}</span>
+        {cards > 0 && (
+          <span className="mt-1.5 flex items-center gap-2" data-mastery={percent(mastery)}>
+            <MasteryBar value={mastery} className="max-w-[160px] flex-1" />
+            <span className="text-[11.5px] text-ink-2 tabular pointer-coarse:text-[12.5px]">{percent(mastery)} known</span>
+          </span>
+        )}
       </span>
       <span className="col-start-2 @[520px]:col-start-3">
         {quizDeck ? (
@@ -177,7 +224,8 @@ function TestRow({ t }: { t: TestSummary }) {
 function DeckTile({ d }: { d: DeckSummary }) {
   const openDeck = useUI((s) => s.openDeck);
   const openQuiz = useUI((s) => s.openQuiz);
-  const { deck, cards, course, test } = d;
+  const openReview = useUI((s) => s.openReview);
+  const { deck, cards, course, test, due, mastery, lastQuiz } = d;
   return (
     <li data-deck={deck.title} className="flex min-w-0 flex-col rounded-lg border border-line bg-panel">
       <button
@@ -198,14 +246,36 @@ function DeckTile({ d }: { d: DeckSummary }) {
           </span>
         )}
       </button>
+      {cards.length > 0 && (
+        <div className="flex items-center gap-2 px-3.5 pb-2.5" data-mastery={percent(mastery)}>
+          <MasteryBar value={mastery} className="flex-1" />
+          <span className="shrink-0 text-[11.5px] text-ink-3 tabular pointer-coarse:text-[12.5px]">
+            {percent(mastery)} known{lastQuiz ? ` · last quiz ${lastQuiz.correct}/${lastQuiz.total}` : ""}
+          </span>
+        </div>
+      )}
       <div className="flex items-center gap-2 border-t border-line py-2 pr-2.5 pl-3.5">
-        <span className="text-[12.5px] text-ink-2 tabular pointer-coarse:text-[13.5px]">{count(cards.length, "card")}</span>
+        <span className="text-[12.5px] text-ink-2 tabular pointer-coarse:text-[13.5px]">
+          {count(cards.length, "card")}
+          {due > 0 && <span className="text-gold"> · {due} due</span>}
+        </span>
+        {due > 0 && (
+          <button
+            type="button"
+            onClick={() => openReview(deck.id)}
+            aria-label={`Review ${deck.title}`}
+            className={cn(chipButton, "ml-auto border-gold bg-gold text-black hover:opacity-90")}
+          >
+            <RotateCcw className="size-3.5" strokeWidth={1.9} />
+            Review
+          </button>
+        )}
         <button
           type="button"
           disabled={!d.quizzable}
           onClick={() => openQuiz(deck.id)}
           aria-label={`Quiz on ${deck.title}`}
-          className={cn(chipButton, "ml-auto border-gold-line text-gold hover:bg-gold-soft disabled:border-line disabled:text-ink-4 disabled:hover:bg-transparent")}
+          className={cn(chipButton, due > 0 ? "" : "ml-auto", "border-gold-line text-gold hover:bg-gold-soft disabled:border-line disabled:text-ink-4 disabled:hover:bg-transparent")}
         >
           <ListChecks className="size-3.5" strokeWidth={1.9} />
           Quiz

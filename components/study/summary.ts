@@ -1,8 +1,9 @@
 import { TOPIC_MAX } from "@/components/study/limits";
-import type { Assignment, Course, Deck, StudyCard } from "@/lib/data/types";
+import type { Assignment, Course, Deck, QuizAttempt, StudyCard } from "@/lib/data/types";
 import { formatShortDate } from "@/lib/dates";
 import { isTest } from "@/lib/domain/calendar";
 import { daysBetween, fromISODate } from "@/lib/domain/local-date";
+import { isDue, mastery } from "@/lib/domain/srs";
 
 // What the Study page shows, worked out from the saved data: each deck with
 // its cards, course and test, and the tests coming up with the decks made for
@@ -20,6 +21,12 @@ export type DeckSummary = {
   test: Assignment | undefined;
   /** Whether a multiple-choice quiz can be made from its cards. */
   quizzable: boolean;
+  /** Cards due for review now. */
+  due: number;
+  /** Average chance of recall across its cards, 0 to 1; null with no cards. */
+  mastery: number | null;
+  /** The last quiz taken on it. */
+  lastQuiz: QuizAttempt | undefined;
 };
 
 export type TestSummary = {
@@ -31,6 +38,10 @@ export type TestSummary = {
   decks: DeckSummary[];
   /** The deck "Quiz me" opens: the first one made for it that a quiz can be made from. */
   quizDeck: DeckSummary | undefined;
+  /** Cards in its decks, how many are due, and how well they are known (null with none). */
+  cards: number;
+  due: number;
+  mastery: number | null;
 };
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -59,10 +70,25 @@ export function upcomingTests(assignments: readonly Assignment[], today: Date, w
     );
 }
 
-export type StudyData = { decks: readonly Deck[]; cards: readonly StudyCard[]; courses: readonly Course[]; assignments: readonly Assignment[] };
+export type StudyData = {
+  decks: readonly Deck[];
+  cards: readonly StudyCard[];
+  courses: readonly Course[];
+  assignments: readonly Assignment[];
+  quizzes?: readonly QuizAttempt[];
+};
 
-/** Every deck with its cards, course and test, and the tests coming up with their decks. */
-export function summarize({ decks, cards, courses, assignments }: StudyData, today: Date): { decks: DeckSummary[]; tests: TestSummary[] } {
+/**
+ * Every deck with its cards, course, test, what is due and how well it is
+ * known, and the tests coming up with their decks. `today` is the start of the
+ * student's day; `now` is the moment for what is due (the start of the day
+ * when not given).
+ */
+export function summarize(
+  { decks, cards, courses, assignments, quizzes = [] }: StudyData,
+  today: Date,
+  now: Date = today,
+): { decks: DeckSummary[]; tests: TestSummary[]; due: number } {
   const courseById = new Map(courses.map((c) => [c.id, c]));
   const assignmentById = new Map(assignments.map((a) => [a.id, a]));
   const cardsByDeck = new Map<string, StudyCard[]>();
@@ -80,21 +106,28 @@ export function summarize({ decks, cards, courses, assignments }: StudyData, tod
       course: deck.course_id ? courseById.get(deck.course_id) : undefined,
       test: deck.assignment_id ? assignmentById.get(deck.assignment_id) : undefined,
       quizzable: quizzable(own),
+      due: own.filter((c) => isDue(c, now)).length,
+      mastery: mastery(own, now),
+      lastQuiz: quizzes.filter((q) => q.deck_id === deck.id).at(-1),
     };
   });
 
   const tests: TestSummary[] = upcomingTests(assignments, today).map(({ test, days }) => {
     const linked = deckSummaries.filter((d) => d.deck.assignment_id === test.id);
+    const own = linked.flatMap((d) => d.cards);
     return {
       test,
       course: test.course_id ? courseById.get(test.course_id) : undefined,
       days,
       decks: linked,
       quizDeck: linked.find((d) => d.quizzable),
+      cards: own.length,
+      due: own.filter((c) => isDue(c, now)).length,
+      mastery: mastery(own, now),
     };
   });
 
-  return { decks: deckSummaries, tests };
+  return { decks: deckSummaries, tests, due: deckSummaries.reduce((n, d) => n + d.due, 0) };
 }
 
 /** What cards for a test are for, as the AI is told: "Cell test, Biology Thu, Nov 19". */
