@@ -323,3 +323,55 @@ Study: [overview](screenshots/m5-study-overview.png).
 ### Next
 
 Milestone 6, Study Arena: spaced repetition for flashcards (FSRS), a Pomodoro focus timer, and mastery progress for each test.
+
+---
+
+## 2026-11-18 · Milestone 6: Study Arena
+
+**Goal for the session:** finish the Study Arena: spaced repetition for flashcards, a Pomodoro focus timer, and how well each test is known, so that flashcards made in Milestone 5 get studied at the right moments and a test that has not been studied for shows up before it is too late.
+
+### What was done
+
+- **Spaced repetition.** Each card keeps an FSRS memory (ts-fsrs). Review shows the question, the answer on a tap, then Again, Hard, Good or Easy, each saying when the card would come back. A missed card comes round again in the same sitting, and the last answer can be taken back. On a keyboard: Space, 1 to 4, Z.
+- **What is due, and mastery.** Study, the deck panel and Today say how many cards are due. Each deck and each test coming up shows how well it is known: the average chance of recalling its cards now, a new card counting as zero.
+- **Focus timer.** 15, 25 or 50 minutes, optionally for a homework item or a deck. It counts down on Study (with +5 min and Stop) and in a small pill on every page, worked out from when it started so a reload or a locked phone does not lose it. When time is up: a toast offering a 5-minute break, a soft chime, a buzz, and a system notification if allowed. An end the app slept through is not announced late; Study still offers the break. Today's and the week's focus minutes show on the card.
+- **Tests at risk.** The plan's At risk group in Needs attention, for tests: a test or quiz in the next week under 60% known, or with nothing studied for it, moves from Coming up to At risk with the reason in gold.
+- **Quiz scores** are kept and shown on each deck.
+- **The assistant** sees what is due and how well each deck is known, and can offer a Review button.
+- **Fixes.** Settings said nothing ever leaves the device, which stopped being true with the assistant; it now says what is sent to Claude. The version shown had stayed at 0.2.0 since Milestone 2. A card stored without its memory crashed Study; it now counts as new.
+- Pull request [#11](https://github.com/julianhammon/vivit-dashboard/pull/11), release v0.6.0.
+
+![Study with a focus session running, on a laptop, a tablet and a phone](screenshots/m6-focus-overview.png)
+
+Today with a test at risk: [overview](screenshots/m6-today-overview.png). A review: [overview](screenshots/m6-review-overview.png).
+
+### Decisions, and why
+
+| Decision | Why |
+|---|---|
+| FSRS through ts-fsrs, the same as Matrix Core | The current open standard for spaced repetition, already proven in the personal app, so its rules and tests came across as they are. |
+| Mastery is the average chance of recall now | It falls as cards are forgotten and rises as they are reviewed, so it means something on the day of the test, unlike a count of cards seen. |
+| A test is at risk under 60% known, or with no studying at all | The plan asked for "too few study sessions"; with flashcards, how well they are known says that better than a count of sessions. The homework half of At risk waits for a setting for how much time a student has each day. |
+| Focus time is worked out from when it started, never counted | It stays right through a reload, a locked phone or the app being closed. |
+| The focus timer's rules from a helper agent; its screens built here | The helper wrote and tested the rules, then stopped when the session ended; the screens were quicker to build directly than to hand over again. |
+
+### What was learned
+
+- A new card answered Good comes back after a learning step of minutes, in the same sitting; only Easy puts it off for days. The browser test first expected the opposite.
+- ts-fsrs throws on a card with no state, which took a whole page down. A bad record must degrade, not break: such a card now counts as new.
+- Playwright's stand-in clock makes a 25-minute timer testable in seconds: runFor fires the app's timers as the minutes pass, and the time survives a reload.
+
+### Checked
+
+| Check | Result |
+|---|---|
+| Type check, lint | Pass |
+| Unit tests | 122 passing; 28 new |
+| Browser tests, local production build | 77 passing at phone and laptop size, 1 skipped (the palette shortcut on a phone); the focus tests 20 of 20 twice over |
+| Browser tests, against the live site | 77 passing, 1 skipped |
+| Installs and works offline, on the live site | 9 checks pass |
+| Console | No errors on Study with a session running |
+
+### Next
+
+Milestone 7, Level Up: workouts, sleep, habit history, savings and project goals, with charts only the student sees.
