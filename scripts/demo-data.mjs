@@ -101,3 +101,43 @@ export function demoSeedScript() {
     return true;
   })()`;
 }
+
+// A sample conversation with the assistant, for screenshots: Alex asks for an
+// evening plan, then for the essay in steps, and the steps wait for Confirm.
+// Written straight into the panel's saved conversation, so no AI is called.
+// "DEMO" stands in for the access code; nothing is sent while it is shown.
+export function demoChatScript() {
+  const id = (n) => `00000000-0000-4000-8000-00000000000${n}`;
+  const message = (n, role, text, proposals = []) => ({ id: id(n), role, text, proposals, opens: [], status: null, error: null, pending: false });
+  const messages = [
+    message(1, "user", "Plan my evening."),
+    message(
+      2,
+      "assistant",
+      "Here is a plan for tonight, starting now:\n\n1. **Lab report: Titration**, about 40 min. It is overdue, so it goes first.\n2. A 10-minute break.\n3. Problem set 4.3, about 35 min. Due at 11:59 PM.\n4. Read The Crucible, Act II, about 30 min.\n5. Read 20 minutes for your habit, and you are done.\n\nTomorrow, start the Reconstruction essay draft: it is due in two days and needs about 2 hours.",
+    ),
+    message(3, "user", "Break the essay into steps."),
+    message(4, "assistant", "Here are five steps for the Reconstruction essay draft, about 2 hours in all. Save them to the assignment if they look right.", [
+      {
+        id: id(5),
+        state: "waiting",
+        label: null,
+        undo: null,
+        error: null,
+        proposal: {
+          kind: "save-steps",
+          assignment_id: "a-5",
+          title: "Essay draft: Reconstruction",
+          steps: [
+            { text: "Reread the prompt and write a one-sentence thesis", minutes: 15 },
+            { text: "Pick 3 pieces of evidence from your notes", minutes: 25 },
+            { text: "Outline: thesis, three body paragraphs, conclusion", minutes: 20 },
+            { text: "Write the body paragraphs", minutes: 45 },
+            { text: "Write the intro and conclusion, then reread", minutes: 15 },
+          ],
+        },
+      },
+    ]),
+  ];
+  return `localStorage.setItem("vivit.assistant.code", "DEMO"); localStorage.setItem("vivit.assistant.chat.v1", ${JSON.stringify(JSON.stringify(messages))}); true`;
+}

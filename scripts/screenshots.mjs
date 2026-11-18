@@ -11,6 +11,8 @@
 // --seed fills the browser's database with a made-up student's week first
 // (scripts/demo-data.mjs); without it a fresh browser lands on setup.
 // --path picks the page; Today by default.
+// --chat shows the assistant with a sample conversation (no AI is called),
+// opening it as a drawer on screens too narrow to dock it.
 //
 // Output goes to docs/screenshots/<prefix>-{phone,phone-landscape,tablet,desktop,overview}.png.
 // Each shot also prints the size of the ribbon and the tabs it found, which
@@ -21,7 +23,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import sharp from "sharp";
-import { demoSeedScript } from "./demo-data.mjs";
+import { demoChatScript, demoSeedScript } from "./demo-data.mjs";
 
 const base = process.argv[2] ?? "http://localhost:3230";
 const prefix = process.argv[3] ?? "shot";
@@ -29,6 +31,7 @@ const seed = process.argv.includes("--seed");
 const pagePath = process.argv.find((a) => a.startsWith("--path="))?.slice("--path=".length) ?? "/";
 // --week opens the calendar on its week view, the way a device that chose it last time would.
 const week = process.argv.includes("--week");
+const chat = process.argv.includes("--chat");
 const outDir = "docs/screenshots";
 
 const SHOTS = [
@@ -142,8 +145,27 @@ try {
       // The interface state the app keeps on each device (UI_STORAGE_KEY in lib/ui-constants.ts).
       await page.send("Runtime.evaluate", { expression: `localStorage.setItem("vivit.ui.v1", JSON.stringify({ calendarView: "week" }))` });
     }
+    if (chat) {
+      if (!seed && !week) {
+        await page.send("Page.navigate", { url: `${base}/setup` });
+        await sleep(1500);
+      }
+      await page.send("Runtime.evaluate", { expression: demoChatScript() });
+    }
     await page.send("Page.navigate", { url: new URL(pagePath, base).href });
     await sleep(4000); // fonts, hydration, first data
+    if (chat && shot.width < 1280) {
+      // Docked from 1280 px; narrower screens open it as a drawer from the tab bar or the ribbon.
+      await page.send("Runtime.evaluate", {
+        expression: `(() => {
+          const shown = (el) => el && el.offsetParent !== null;
+          const tab = document.querySelector('nav[aria-label="Main"] button[aria-label="Assistant"]');
+          const toggle = document.querySelector('button[aria-label="Toggle assistant"]');
+          (shown(tab) ? tab : shown(toggle) ? toggle : null)?.click();
+        })()`,
+      });
+      await sleep(1200);
+    }
 
     const measured = await page.send("Runtime.evaluate", {
       expression: `JSON.stringify({ touch: matchMedia("(pointer: coarse)").matches, ribbon: document.querySelector("nav[aria-label=Hubs]")?.getBoundingClientRect().width, tabs: document.querySelector("[role=tablist]")?.parentElement.getBoundingClientRect().height, overflow: document.documentElement.scrollWidth > innerWidth })`,
