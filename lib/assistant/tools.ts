@@ -135,7 +135,8 @@ export function assistantTools(snapshot: Snapshot, ctx: AssistantContext, emit: 
 
     betaZodTool({
       name: "get_decks",
-      description: "The student's flashcard decks, with ids, card counts and the test each is for.",
+      description:
+        "The student's flashcard decks, with ids, card counts, how many cards are due for review, how well the deck is known (known: average chance of recall, 0 to 1) and the test each is for.",
       inputSchema: z.object({}),
       eager_input_streaming: true,
       run: async () => {
@@ -240,6 +241,21 @@ export function assistantTools(snapshot: Snapshot, ctx: AssistantContext, emit: 
         if (!deck) return fail("No deck has that id. Call get_decks for the ids.");
         emit({ type: "open", target: { kind: "quiz", deck_id, title: deck.title } });
         return `A button to start the quiz on "${deck.title}" is shown under your reply.`;
+      },
+    }),
+
+    betaZodTool({
+      name: "open_review",
+      description: "Offers a button that starts reviewing the flashcards that are due (spaced repetition): one deck's (its id from get_decks), or every deck's (null).",
+      inputSchema: z.object({ deck_id: z.string().nullable() }),
+      eager_input_streaming: true,
+      run: async ({ deck_id }) => {
+        const deck = deck_id ? snapshot.decks.find((d) => d.id === deck_id) : null;
+        if (deck_id && !deck) return fail("No deck has that id. Call get_decks for the ids.");
+        const due = deck ? deck.due : snapshot.decks.reduce((n, d) => n + d.due, 0);
+        if (due === 0) return "Nothing is due for review right now. Say so, and suggest a quiz instead.";
+        emit({ type: "open", target: { kind: "review", deck_id: deck?.id ?? null, title: deck?.title ?? null, due } });
+        return `A button to review ${due} ${due === 1 ? "card" : "cards"} is shown under your reply.`;
       },
     }),
 

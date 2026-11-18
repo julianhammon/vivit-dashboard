@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { ArrowUp, BookOpen, CalendarClock, Check, Clock, KeyRound, Layers, ListChecks, ListTree, Loader2, RotateCcw, Sparkles, Square, Undo2, X } from "lucide-react";
+import { ArrowUp, BookOpen, CalendarClock, Check, Clock, KeyRound, Layers, ListChecks, ListTree, Loader2, Repeat, RotateCcw, Sparkles, Square, Undo2, X } from "lucide-react";
 import { ActionButton } from "@/components/common/action-button";
 import { useAccess } from "@/lib/assistant/access";
 import type { OpenTarget, Proposal } from "@/lib/assistant/protocol";
@@ -489,12 +489,23 @@ function ProposalCard({ messageId, item }: { messageId: string; item: ChatPropos
 function OpenButton({ target }: { target: OpenTarget }) {
   const openQuiz = useUI((s) => s.openQuiz);
   const openNotes = useUI((s) => s.openNotes);
-  const label = target.kind === "quiz" ? `Start the quiz: ${target.title}` : "Make flashcards from your notes";
-  const Icon = target.kind === "quiz" ? BookOpen : Layers;
+  const openReview = useUI((s) => s.openReview);
+  const label =
+    target.kind === "quiz"
+      ? `Start the quiz: ${target.title}`
+      : target.kind === "review"
+        ? `Review ${target.due} ${target.due === 1 ? "card" : "cards"}${target.title ? `: ${target.title}` : ""}`
+        : "Make flashcards from your notes";
+  const Icon = target.kind === "quiz" ? BookOpen : target.kind === "review" ? Repeat : Layers;
+  function open() {
+    if (target.kind === "quiz") openQuiz(target.deck_id);
+    else if (target.kind === "review") openReview(target.deck_id);
+    else openNotes({ topic: target.topic, assignmentId: target.assignment_id });
+  }
   return (
     <button
       type="button"
-      onClick={() => (target.kind === "quiz" ? openQuiz(target.deck_id) : openNotes({ topic: target.topic, assignmentId: target.assignment_id }))}
+      onClick={open}
       className="mt-2 flex w-full items-center gap-2 rounded-lg border border-gold-line px-3 py-2 text-left text-[13px] text-ink outline-none hover:bg-gold/[0.06] focus-visible:ring-2 focus-visible:ring-gold/50 pointer-coarse:py-2.5 pointer-coarse:text-[14.5px]"
     >
       <Icon className="size-[15px] shrink-0 text-gold" strokeWidth={1.7} />
