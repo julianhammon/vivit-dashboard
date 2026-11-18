@@ -68,7 +68,14 @@ export function demoSeedScript() {
     // Two flashcard decks: one for Friday's biology test, one for Monday's algebra quiz.
     const deck = (id, title, course_id, assignment_id, position) => ({ id, title, course_id, assignment_id, position, ...stamp });
     const decks = [deck("d-bio", "Cell respiration", "c-bio", "a-6", 0), deck("d-alg", "Quadratics", "c-alg", "a-7", 1)];
-    const card = (deck_id, position, front, back, distractors) => ({ id: deck_id + "-" + position, deck_id, front, back, distractors, position, ...stamp });
+    // Spaced-repetition memory: most biology cards reviewed two days ago and known; the rest new and due.
+    const reviewed = { due: daysAgo(-4), stability: 8, difficulty: 5, elapsed_days: 0, scheduled_days: 6, learning_steps: 0, reps: 2, lapses: 0, state: 2, last_review: daysAgo(2) };
+    const unseen = { due: now, stability: 0, difficulty: 0, elapsed_days: 0, scheduled_days: 0, learning_steps: 0, reps: 0, lapses: 0, state: 0, last_review: null };
+    const card = (deck_id, position, front, back, distractors) => ({
+      id: deck_id + "-" + position, deck_id, front, back, distractors, position,
+      ...(deck_id === "d-bio" && position < 6 ? reviewed : unseen),
+      ...stamp,
+    });
     const cards = [
       card("d-bio", 0, "Where in the cell does glycolysis happen?", "In the cytoplasm", ["In the mitochondrial matrix", "In the nucleus", "On the inner mitochondrial membrane"]),
       card("d-bio", 1, "What does glycolysis split glucose into?", "Two molecules of pyruvate", ["Two molecules of lactate", "Six molecules of carbon dioxide", "Two molecules of acetyl-CoA"]),
@@ -88,7 +95,7 @@ export function demoSeedScript() {
     // earlier would make an empty one in their way.
     let db = null;
     for (let attempt = 0; attempt < 40 && !db; attempt += 1) {
-      const known = (await indexedDB.databases()).some((d) => d.name === "vivit" && d.version >= 30);
+      const known = (await indexedDB.databases()).some((d) => d.name === "vivit" && d.version >= 40);
       if (known) {
         db = await new Promise((resolve, reject) => {
           const request = indexedDB.open("vivit");

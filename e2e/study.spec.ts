@@ -223,7 +223,8 @@ test("flashcards from pasted notes: the access code, looking the cards over, and
 
   const tile = page.locator('[data-deck="Cell organelles"]');
   await expect(tile).toContainText("4 cards");
-  await expect(page.locator("main")).toContainText("1 deck, 4 cards.");
+  // New cards are due for review straight away.
+  await expect(page.locator("main")).toContainText("4 cards to review.");
 
   // Still there after a reload, and the code is remembered.
   await page.reload();
@@ -312,12 +313,15 @@ test("a test coming up gets flashcards made for it, then a quiz on them to the s
   await expect(quizDialog(page)).toContainText("1 of 5");
 });
 
+/** A new card's spaced-repetition memory: never reviewed, due now. */
+const fresh = () => ({ due: new Date().toISOString(), stability: 0, difficulty: 0, elapsed_days: 0, scheduled_days: 0, learning_steps: 0, reps: 0, lapses: 0, state: 0, last_review: null });
+
 const VOCAB = {
   decks: [{ id: "d-vocab", title: "Vocab", course_id: null, assignment_id: null, position: 0, ...record() }],
   cards: [
-    { id: "k1", deck_id: "d-vocab", front: "el perro", back: "the dog", distractors: ["the cat", "the bird", "the horse"], position: 0, ...record() },
-    { id: "k2", deck_id: "d-vocab", front: "el gato", back: "the cat", distractors: ["the dog", "the fish", "the cow"], position: 1, ...record() },
-    { id: "k3", deck_id: "d-vocab", front: "la casa", back: "the house", distractors: ["the car", "the school", "the street"], position: 2, ...record() },
+    { id: "k1", deck_id: "d-vocab", front: "el perro", back: "the dog", distractors: ["the cat", "the bird", "the horse"], position: 0, ...fresh(), ...record() },
+    { id: "k2", deck_id: "d-vocab", front: "el gato", back: "the cat", distractors: ["the dog", "the fish", "the cow"], position: 1, ...fresh(), ...record() },
+    { id: "k3", deck_id: "d-vocab", front: "la casa", back: "the house", distractors: ["the car", "the school", "the street"], position: 2, ...fresh(), ...record() },
   ],
 };
 
