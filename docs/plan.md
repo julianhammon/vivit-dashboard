@@ -204,6 +204,27 @@ type GoalStep = {
 } & Sourced & Stamped;
 ```
 
+Milestone 5 added flashcard decks and their cards. Spaced repetition adds each card's schedule in Milestone 6.
+
+```ts
+type Deck = {
+  id: string;
+  title: string;               // "Cell respiration"
+  course_id: string | null;
+  assignment_id: string | null; // the test or quiz it is for
+  position: number;
+} & Sourced & Stamped;
+
+type StudyCard = {
+  id: string;
+  deck_id: string;
+  front: string;               // the question
+  back: string;                // the answer
+  distractors: string[];       // three wrong answers, for multiple-choice quizzes
+  position: number;
+} & Sourced & Stamped;
+```
+
 ### "Needs attention"
 
 The centre of the dashboard, and deliberately not an AI feature. It is a pure function, `rank(items, now)`, with fixed rules, so it is fast, works offline, can be explained and can be tested.
@@ -234,15 +255,27 @@ Every item carries a reason in words ("Overdue 1 day", "Test in 3 days, 2 of 5 s
 - Responses stream.
 - Flashcards and quizzes use structured output checked against a Zod schema, so the app always receives valid cards.
 - The assistant acts through tools, which are our own domain functions. Read tools and write tools are separate. **Every write is shown to the student for confirmation first.**
-- Model: `claude-opus-5-5` by default ($4 in / $20 out per million tokens as of 2026-11-03). `claude-haiku-5-5` ($0.10 / $0.50) is the option if volume makes cost the constraint. That is a decision for Milestone 5.
-- A provider interface sits in front of the model, so an open model from Hugging Face can back a specific feature later.
+- The student's work lives in their browser, so each question carries a small snapshot of it (open homework and the last two weeks' finished work, course names, habits, goals, decks; never their name or school). The read tools answer from that snapshot, so only what the model asks for reaches it. The write tools change nothing: each sends the panel a proposal, and only the student's Confirm changes their data, with Undo after.
+- Model, decided by Julian in Milestone 5: `claude-opus-5-5` at low effort ($4 in / $20 out per million tokens, checked 2026-11-17), with the API's automatic fallback to another model if a safety check declines by mistake. `claude-haiku-5-5` ($0.10 / $0.50) stays the option if volume makes cost the constraint.
+- The instructions and the tool list are the same for every student, so they are cached for an hour as one shared start. Measured: about 2 cents for a follow-up question, about 4 for the first in an hour, and about 2 cents for a set of flashcards from a page of notes.
+- The provider interface is not built yet: the two routes call Claude directly. It comes when a second model is actually needed.
+
+**Access and cost**
+
+The site is public, has no accounts, and every AI request is paid for by the project's Anthropic key. So, decided by Julian in Milestone 5:
+
+- **Access code.** The AI needs a code, typed once per device. Codes live in `ASSISTANT_CODES` on the server (comma-separated, so a code can be replaced without breaking the others).
+- **Limits.** 40 AI requests per device per day (`ASSISTANT_DAILY_LIMIT`), 150 per network address per day, and 20 wrong codes per address per day.
+- **Monthly cap.** $10 a month (`ASSISTANT_MONTHLY_CAP_USD`). Each answer's cost is worked out from the token counts the API reports and added to the month's total; once the cap is reached, the AI pauses until the 1st.
+- **Where the counts live.** Upstash Redis, through the Vercel Marketplace. It holds counts only: device ids, hashed network addresses and dollars. Nothing a student writes is stored on a server.
 
 **Safeguards**
 
 - Always labelled as AI.
 - Never changes data without confirmation.
-- A small fixed test set, built from open datasets, checks flashcard and quiz quality before the feature ships.
-- Moderation and reporting are in place before any release beyond the project team.
+- A small fixed test set, built from open datasets, checks flashcard and quiz quality before the feature ships. Built in Milestone 5: `scripts/check-cards.mjs` runs flashcards from notes on five Wikipedia paragraphs from SQuAD and checks them by fixed rules (all five pass).
+- The assistant's instructions keep it to schoolwork: it explains and outlines rather than writing graded work, asks for no personal details, and points a student who is unsafe or thinking of hurting themselves to a trusted adult and the 988 line.
+- Moderation and reporting are in place before any release beyond the project team. Until then, the access code keeps the AI to the people it is given to.
 
 ### The path to MCP
 
@@ -303,6 +336,14 @@ Milestones 1 to 4 are the dashboard the brief asks for. Milestones 5 and 6 are t
 - A streak counts the due days done in a row, carries over days a habit is not due, and is flagged while today is still open. Needs attention lists a streak about to break under Life.
 - A goal is a number kept up to date or a list of steps, with an optional deadline, and says whether it is ahead, on track or behind.
 - It all stays after a reload, and browser tests cover it at phone and laptop size.
+
+**Milestone 5**
+- The assistant is labelled AI, asks for the access code once per device, and answers questions about the student's own work, streamed.
+- It plans the evening, breaks an assignment into steps, adds homework described in plain words, and makes flashcards, and every change it proposes waits for Confirm, with Undo after.
+- It can be asked from the panel, from an assignment, from Today, and from the command palette.
+- Flashcards from typed notes or a photo of a page are checked by the student before they are kept, and a deck can be quizzed on the device with no AI call.
+- The access code, the daily limits and the monthly cap are enforced on the server, and the flashcard check passes on the fixed passages.
+- Browser tests cover the panel and the study screens with the AI's answers stood in for, at phone and laptop size.
 
 ## 5. How progress is recorded
 

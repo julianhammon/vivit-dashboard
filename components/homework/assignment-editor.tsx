@@ -1,5 +1,6 @@
 "use client";
 
+import { AskAbout } from "@/components/homework/ask-about";
 import { useMemo, useState } from "react";
 import { CalendarDays, Check, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -344,6 +345,8 @@ function EditorForm({
           )}
         </div>
 
+        {existing && <AskAbout item={existing} onClose={onDone} />}
+
         <FormError>{error}</FormError>
       </div>
 
@@ -357,7 +360,7 @@ function EditorForm({
                 onDone();
               }}
               aria-label="Delete"
-              className="grid size-10 place-items-center rounded-md text-ink-3 outline-none hover:bg-destructive/10 hover:text-[#ff8a8e] focus-visible:ring-2 focus-visible:ring-gold/50 pointer-coarse:size-12"
+              className="grid size-10 place-items-center rounded-md text-ink-3 outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-gold/50 pointer-coarse:size-12"
             >
               <Trash2 className="size-[18px]" strokeWidth={1.7} />
             </button>

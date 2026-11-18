@@ -33,6 +33,9 @@ export type EditorState = { open: boolean; id: string | null; date: string | nul
 /** A small panel: the habit editor or the goal editor (`id` null adds one). */
 export type PanelState = { open: boolean; nonce: number; id: string | null };
 
+/** Flashcards from notes: what they are for, when started from a test. */
+export type NotesState = { open: boolean; nonce: number; topic: string | null; assignmentId: string | null };
+
 type UIState = Persisted & {
   /** Slide-over panel shown on screens too narrow to dock it. */
   drawer: Drawer;
@@ -40,6 +43,12 @@ type UIState = Persisted & {
   editor: EditorState;
   habit: PanelState;
   goal: PanelState;
+  /** Flashcards from notes. */
+  notes: NotesState;
+  /** One deck's cards (`id` is the deck). */
+  deck: PanelState;
+  /** A multiple-choice quiz on one deck (`id` is the deck). */
+  quiz: PanelState;
 
   openEditor: (options?: { id?: string | null; date?: string | null }) => void;
   closeEditor: () => void;
@@ -47,6 +56,14 @@ type UIState = Persisted & {
   closeHabit: () => void;
   openGoal: (id?: string | null) => void;
   closeGoal: () => void;
+  openNotes: (options?: { topic?: string | null; assignmentId?: string | null }) => void;
+  closeNotes: () => void;
+  openDeck: (id: string) => void;
+  closeDeck: () => void;
+  openQuiz: (id: string) => void;
+  closeQuiz: () => void;
+  /** Shows the assistant: docked on a wide screen, as a drawer otherwise. */
+  showAssistant: () => void;
 
   toggleSide: () => void;
   toggleAssistant: () => void;
@@ -83,6 +100,9 @@ export const useUI = create<UIState>()((set) => ({
   editor: { open: false, id: null, date: null, nonce: 0 },
   habit: { open: false, nonce: 0, id: null },
   goal: { open: false, nonce: 0, id: null },
+  notes: { open: false, nonce: 0, topic: null, assignmentId: null },
+  deck: { open: false, nonce: 0, id: null },
+  quiz: { open: false, nonce: 0, id: null },
 
   openEditor: (options) =>
     set((s) => ({
@@ -95,6 +115,18 @@ export const useUI = create<UIState>()((set) => ({
   closeHabit: () => set((s) => ({ habit: { ...s.habit, open: false } })),
   openGoal: (id) => set((s) => ({ goal: { open: true, nonce: s.goal.nonce + 1, id: id ?? null }, drawer: "none", paletteOpen: false })),
   closeGoal: () => set((s) => ({ goal: { ...s.goal, open: false } })),
+  openNotes: (options) =>
+    set((s) => ({
+      notes: { open: true, nonce: s.notes.nonce + 1, topic: options?.topic ?? null, assignmentId: options?.assignmentId ?? null },
+      drawer: "none",
+      paletteOpen: false,
+    })),
+  closeNotes: () => set((s) => ({ notes: { ...s.notes, open: false } })),
+  openDeck: (id) => set((s) => ({ deck: { open: true, nonce: s.deck.nonce + 1, id }, drawer: "none", paletteOpen: false })),
+  closeDeck: () => set((s) => ({ deck: { ...s.deck, open: false } })),
+  openQuiz: (id) => set((s) => ({ quiz: { open: true, nonce: s.quiz.nonce + 1, id }, deck: { ...s.deck, open: false }, drawer: "none", paletteOpen: false })),
+  closeQuiz: () => set((s) => ({ quiz: { ...s.quiz, open: false } })),
+  showAssistant: () => set(() => (atLeast(BREAKPOINT.xl) ? { asstOpen: true, paletteOpen: false } : { drawer: "assistant", paletteOpen: false })),
 
   // The same control docks or undocks the panel on a wide screen and opens it
   // as a drawer on a narrow one.

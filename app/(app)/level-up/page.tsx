@@ -7,13 +7,12 @@ export default function LevelUpPage() {
   return (
     <ComingSoon
       view="level-up"
-      milestone="Milestone 4"
+      milestone="Milestone 7"
       points={[
-        "Calories, protein, carbs and fat for the day, against targets you set.",
-        "Take a photo of a meal with the built-in camera and get an estimate you can correct.",
-        "Search foods or scan a barcode for exact numbers.",
-        "Weight log with a trend line that smooths out daily swings.",
-        "Workouts and sleep alongside it.",
+        "Workouts and sleep, logged in a few taps.",
+        "Your habits' history over months, not just the last two weeks.",
+        "Savings goals and personal projects.",
+        "Charts only you can see.",
       ]}
     />
   );

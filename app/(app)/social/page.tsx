@@ -7,10 +7,12 @@ export default function SocialPage() {
   return (
     <ComingSoon
       view="social"
-      milestone="Later"
+      milestone="Milestone 10"
       points={[
-        "Polls, announcements, events and interest groups.",
-        "This is the school-wide part of the idea. It stays parked while VIVIT is a personal app.",
+        "Polls, announcements, club and sports news, and student events.",
+        "Interest groups.",
+        "Reporting and moderation from the first day.",
+        "It needs the school's sign-off first, because it involves student privacy.",
       ]}
     />
   );

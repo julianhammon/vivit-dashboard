@@ -45,3 +45,9 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Claude Code worktrees
+/.claude/worktrees/
+
+# The flashcard check's fetched passages (only references are kept in the repo)
+/eval/cards/.cache/

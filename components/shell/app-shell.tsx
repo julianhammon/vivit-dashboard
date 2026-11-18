@@ -16,6 +16,9 @@ import { Ribbon } from "@/components/shell/ribbon";
 import { SidebarContent } from "@/components/shell/sidebar";
 import { StatusBar } from "@/components/shell/status-bar";
 import { TabBar } from "@/components/shell/tab-bar";
+import { DeckPanel } from "@/components/study/deck-panel";
+import { NotesDialog } from "@/components/study/notes-dialog";
+import { QuizSession } from "@/components/study/quiz-session";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { viewForPath } from "@/lib/nav";
 import { ASST, BREAKPOINT, SIDE } from "@/lib/ui-constants";
@@ -153,7 +156,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <SheetHeader className="sr-only">
             <SheetTitle>Assistant</SheetTitle>
-            <SheetDescription>A preview of the assistant with sample content.</SheetDescription>
+            <SheetDescription>Ask the AI assistant about your work, or ask it to add something. Changes wait for your Confirm.</SheetDescription>
           </SheetHeader>
           <AssistantContent roomy onClose={closeDrawer} />
         </SheetContent>
@@ -163,6 +166,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <AssignmentEditor />
       <HabitEditor />
       <GoalEditor />
+      <NotesDialog />
+      <DeckPanel />
+      <QuizSession />
       <SetupGate />
     </div>
   );

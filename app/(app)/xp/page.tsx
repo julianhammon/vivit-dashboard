@@ -7,12 +7,12 @@ export default function XpPage() {
   return (
     <ComingSoon
       view="xp"
-      milestone="Later"
+      milestone="Milestone 8"
       points={[
-        "XP for studying and finishing what you planned.",
-        "Levels and badges.",
-        "Weekly challenges.",
-        "Shared rankings wait until this is more than a personal app. Grades never count.",
+        "XP and levels for studying and finishing what you planned.",
+        "Badges and weekly challenges.",
+        "Worked out from your own activity. Grades never count.",
+        "Shared rankings come later, only with the school's sign-off, and only for students who opt in.",
       ]}
     />
   );

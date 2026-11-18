@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { ActionButton } from "@/components/common/action-button";
 import { AddFab } from "@/components/common/add-fab";
 import { Card, GroupLabel, Skeleton } from "@/components/common/card";
@@ -11,6 +11,7 @@ import { AssignmentRow } from "@/components/homework/assignment-row";
 import { GoalsTodayCard } from "@/components/today/goals-card";
 import { HabitsCard } from "@/components/today/habits-card";
 import { LifeRow } from "@/components/today/life-row";
+import { useAssistant } from "@/lib/assistant/store";
 import { useAssignments } from "@/lib/data/assignments";
 import { useCourses } from "@/lib/data/courses";
 import { useProfile } from "@/lib/data/profile";
@@ -31,6 +32,8 @@ export function TodayView() {
   const assignments = useAssignments();
   const courses = useCourses();
   const openEditor = useUI((s) => s.openEditor);
+  const showAssistant = useUI((s) => s.showAssistant);
+  const ask = useAssistant((s) => s.ask);
 
   const today = useMemo(() => (now ? startOfDay(now) : null), [now]);
   // Streaks that break if today is missed: the Life group of Needs attention.
@@ -83,10 +86,21 @@ export function TodayView() {
     <ViewFrame
       view="today"
       actions={
-        <ActionButton tone="gold" onClick={() => openEditor()}>
-          <Plus />
-          Add assignment
-        </ActionButton>
+        <>
+          <ActionButton
+            onClick={() => {
+              showAssistant();
+              ask({ text: when === "tonight" ? "Plan my evening." : "Plan my day." });
+            }}
+          >
+            <Sparkles />
+            {when === "tonight" ? "Plan my evening" : "Plan my day"}
+          </ActionButton>
+          <ActionButton tone="gold" onClick={() => openEditor()}>
+            <Plus />
+            Add assignment
+          </ActionButton>
+        </>
       }
     >
       <p className="label-caps min-h-[13px] text-[10.5px] tracking-[0.17em] text-gold">{now ? formatLongDate(now) : " "}</p>

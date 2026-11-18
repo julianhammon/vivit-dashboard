@@ -1,0 +1,17 @@
+{
+  "about": "The fixed passages the flashcards-from-notes check runs on: five Wikipedia paragraphs on school subjects, from the SQuAD dataset's validation split. Only the references are kept here; scripts/check-cards.mjs fetches the text when it runs.",
+  "source": {
+    "dataset": "rajpurkar/squad",
+    "config": "plain_text",
+    "split": "validation",
+    "license": "CC BY-SA 4.0 (the passages are from Wikipedia)",
+    "citation": "Rajpurkar, Zhang, Lopyrev and Liang, SQuAD: 100,000+ Questions for Machine Comprehension of Text, 2016"
+  },
+  "rows": [
+    { "offset": 3500, "subject": "Chemistry", "title": "Oxygen" },
+    { "offset": 5000, "subject": "World history", "title": "Black Death" },
+    { "offset": 6500, "subject": "Biology", "title": "Immune system" },
+    { "offset": 4000, "subject": "US history", "title": "Apollo program" },
+    { "offset": 7500, "subject": "Economics", "title": "Economic inequality" }
+  ]
+}

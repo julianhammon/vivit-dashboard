@@ -142,7 +142,7 @@ function HabitForm({ existing, count, onDone }: { existing: Habit | undefined; c
               onDone();
             }}
             aria-label="Delete habit"
-            className="grid size-10 place-items-center rounded-md text-ink-3 outline-none hover:bg-destructive/10 hover:text-[#ff8a8e] focus-visible:ring-2 focus-visible:ring-gold/50 pointer-coarse:size-12"
+            className="grid size-10 place-items-center rounded-md text-ink-3 outline-none hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-gold/50 pointer-coarse:size-12"
           >
             <Trash2 className="size-[18px]" strokeWidth={1.7} />
           </button>

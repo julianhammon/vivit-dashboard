@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { CalendarDays, CalendarRange, Flag, PanelLeft, PanelRight, Plus, RotateCcw, Target } from "lucide-react";
+import { CalendarClock, CalendarDays, CalendarRange, Flag, Layers, PanelLeft, PanelRight, Plus, RotateCcw, Sparkles, Target } from "lucide-react";
 import { VIEWS } from "@/lib/nav";
 import type { CalendarView } from "@/lib/ui-store";
 
@@ -18,10 +18,14 @@ export type CommandContext = {
     setCalendarView: (view: CalendarView) => void;
     openHabit: (id?: string | null) => void;
     openGoal: (id?: string | null) => void;
+    showAssistant: () => void;
+    /** Shows the assistant and asks it this. */
+    askAssistant: (text: string) => void;
+    openNotes: () => void;
   };
 };
 
-export type CommandGroup = "Homework" | "Go to" | "Layout";
+export type CommandGroup = "Homework" | "Assistant" | "Go to" | "Layout";
 
 export type AppCommand = {
   id: string;
@@ -35,7 +39,7 @@ export type AppCommand = {
   run: (ctx: CommandContext) => void;
 };
 
-export const COMMAND_GROUPS: CommandGroup[] = ["Homework", "Go to", "Layout"];
+export const COMMAND_GROUPS: CommandGroup[] = ["Homework", "Assistant", "Go to", "Layout"];
 
 export const COMMANDS: AppCommand[] = [
   {
@@ -64,6 +68,33 @@ export const COMMANDS: AppCommand[] = [
     keywords: ["goal", "target", "deadline", "milestone", "plan"],
     icon: Flag,
     run: (ctx) => ctx.ui.openGoal(null),
+  },
+  {
+    id: "assistant.plan",
+    group: "Assistant",
+    title: "Plan my evening",
+    description: "Ask the AI assistant for an order of work for the rest of the day, with rough times, from what is due.",
+    keywords: ["plan", "evening", "tonight", "today", "schedule", "order", "ai", "assistant"],
+    icon: CalendarClock,
+    run: (ctx) => ctx.ui.askAssistant("Plan my evening."),
+  },
+  {
+    id: "study.notes",
+    group: "Assistant",
+    title: "Make flashcards from notes",
+    description: "Paste notes or take a photo of a page, and the AI writes flashcards to check before keeping them.",
+    keywords: ["flashcards", "cards", "notes", "study", "quiz", "photo", "ai"],
+    icon: Layers,
+    run: (ctx) => ctx.ui.openNotes(),
+  },
+  {
+    id: "assistant.open",
+    group: "Assistant",
+    title: "Open the assistant",
+    description: "Show the AI assistant, to ask about your work or to add something by describing it.",
+    keywords: ["assistant", "ai", "chat", "help", "ask", "claude"],
+    icon: Sparkles,
+    run: (ctx) => ctx.ui.showAssistant(),
   },
   {
     id: "calendar.month",
