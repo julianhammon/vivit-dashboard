@@ -13,7 +13,7 @@ export function FieldLabel({ htmlFor, children, hint }: { htmlFor?: string; chil
 }
 
 export const inputClass =
-  "h-10 w-full rounded-md border border-line-strong bg-main px-3 text-[14px] text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-gold-line focus:ring-2 focus:ring-gold/30 disabled:opacity-50 aria-invalid:border-destructive pointer-coarse:h-12 pointer-coarse:text-[16px]";
+  "h-10 w-full rounded-md border border-line-strong bg-main px-3 text-[14px] text-ink outline-none transition-colors placeholder:text-ink-4 focus:border-gold-line focus:ring-2 focus:ring-gold/30 disabled:opacity-50 aria-invalid:border-gold pointer-coarse:h-12 pointer-coarse:text-[16px]";
 
 export function TextInput({ className, ...props }: React.ComponentProps<"input">) {
   return <input className={cn(inputClass, className)} {...props} />;
@@ -69,7 +69,7 @@ export function ChoiceChips<T extends string | number>({
 export function FormError({ children }: { children?: React.ReactNode }) {
   if (!children) return null;
   return (
-    <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-[13px] text-[#ff8a8e]">
+    <p role="alert" className="rounded-md border border-gold-line bg-gold/[0.06] px-3 py-2 text-[13px] text-ink">
       {children}
     </p>
   );

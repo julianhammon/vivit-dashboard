@@ -43,7 +43,8 @@
   --muted-foreground: var(--text-2);
   --accent: var(--bg-hover);
   --accent-foreground: var(--text);
-  --destructive: #e5484d;
+  /* Three colours, no red: urgency and warnings are gold, shown by weight and wording. */
+  --destructive: var(--gold);
   --border: var(--line);
   --input: var(--line-strong);
   --ring: var(--gold);
