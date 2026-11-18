@@ -13,7 +13,9 @@ import {
   CommandList,
   CommandShortcut,
 } from "@/components/ui/command";
+import { toast } from "sonner";
 import { useAssistant } from "@/lib/assistant/store";
+import { useStartFocus } from "@/lib/data/study";
 import { COMMANDS, COMMAND_GROUPS, type AppCommand } from "@/lib/commands";
 import { useUI } from "@/lib/ui-store";
 
@@ -31,6 +33,13 @@ export function CommandPalette() {
   const openGoal = useUI((s) => s.openGoal);
   const showAssistant = useUI((s) => s.showAssistant);
   const openNotes = useUI((s) => s.openNotes);
+  const openReview = useUI((s) => s.openReview);
+  const focus = useStartFocus();
+  const startFocus = (minutes: number) =>
+    focus.mutate(
+      { id: crypto.randomUUID(), kind: "focus", minutes, label: null, assignment_id: null, deck_id: null, at: new Date() },
+      { onSuccess: () => toast(`Focus started: ${minutes} minutes`) },
+    );
   const askAssistant = (text: string) => {
     showAssistant();
     useAssistant.getState().ask({ text });
@@ -47,7 +56,20 @@ export function CommandPalette() {
     close();
     command.run({
       go: (href) => router.push(href),
-      ui: { toggleSide, toggleAssistant, resetLayout, openEditor, setCalendarView, openHabit, openGoal, showAssistant, askAssistant, openNotes },
+      ui: {
+        toggleSide,
+        toggleAssistant,
+        resetLayout,
+        openEditor,
+        setCalendarView,
+        openHabit,
+        openGoal,
+        showAssistant,
+        askAssistant,
+        openNotes,
+        openReview: () => openReview(null),
+        startFocus,
+      },
     });
   }
 

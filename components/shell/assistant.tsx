@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "rea
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { ArrowUp, BookOpen, CalendarClock, Check, Clock, KeyRound, Layers, ListChecks, ListTree, Loader2, Repeat, RotateCcw, Sparkles, Square, Undo2, X } from "lucide-react";
+import { toast } from "sonner";
 import { ActionButton } from "@/components/common/action-button";
 import { useAccess } from "@/lib/assistant/access";
 import type { OpenTarget, Proposal } from "@/lib/assistant/protocol";
@@ -145,7 +146,10 @@ function SuggestedOrder() {
             <ActionButton
               tone="gold"
               onClick={() =>
-                startFocus.mutate({ id: crypto.randomUUID(), kind: "focus", minutes: 25, label: first.title, assignment_id: first.id, deck_id: null, at: new Date() })
+                startFocus.mutate(
+                  { id: crypto.randomUUID(), kind: "focus", minutes: 25, label: first.title, assignment_id: first.id, deck_id: null, at: new Date() },
+                  { onSuccess: () => toast("Focus started: 25 minutes", { description: first.title }) },
+                )
               }
             >
               <Clock />
