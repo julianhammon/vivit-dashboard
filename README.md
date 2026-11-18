@@ -2,11 +2,11 @@
 
 A student life dashboard for Centennial Academy: school, homework, fitness and personal goals in one place, with AI study help built in.
 
-**Status:** Milestone 3, the calendar (2026-11-17). Homework by month or by week, added from any day, moved by dragging (press and hold with a finger), with test countdowns. Add homework by typing it the way you would say it; Today shows what needs attention. Everything is saved on the device, works with no connection, and installs to a phone's Home Screen.
+**Status:** Milestone 4, Today with habits and goals (2026-11-17). Habits with fair streaks and a strength score, goals that say whether they are on track, and a Today page that brings homework, habits and goals together, with a streak about to break listed under Needs attention. Homework by month or week on the calendar, moved by dragging; add homework by typing it the way you would say it. Everything is saved on the device, works with no connection, and installs to a phone's Home Screen.
 
 **Live, for testing:** https://vivit-dashboard.vercel.app (unlisted and kept out of search engines while the school decides about the seal).
 
-![The calendar on a laptop, a tablet and a phone](docs/screenshots/m3-overview.png)
+![Today on a laptop, a tablet and a phone](docs/screenshots/m4-today-overview.png)
 
 ## Put it on your phone
 
