@@ -4,7 +4,27 @@ import { useSyncExternalStore } from "react";
 import Dexie, { type EntityTable, type Table } from "dexie";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
-import type { Assignment, CardReview, Course, Deck, FocusSession, Goal, GoalStep, Habit, HabitCheck, Profile, QuizAttempt, Sourced, Stamped, StudyCard } from "@/lib/data/types";
+import type {
+  Assignment,
+  CardReview,
+  Course,
+  Deck,
+  FocusSession,
+  Goal,
+  GoalEntry,
+  GoalStep,
+  Habit,
+  HabitCheck,
+  Profile,
+  QuizAttempt,
+  Routine,
+  SleepLog,
+  Sourced,
+  Stamped,
+  StudyCard,
+  Workout,
+  WorkoutSet,
+} from "@/lib/data/types";
 import { newMemory } from "@/lib/domain/memory";
 
 // The browser's own database (IndexedDB, through Dexie). Everything a student
@@ -25,6 +45,11 @@ export const db = new Dexie("vivit") as Dexie & {
   card_reviews: EntityTable<CardReview, "id">;
   focus_sessions: EntityTable<FocusSession, "id">;
   quiz_attempts: EntityTable<QuizAttempt, "id">;
+  routines: EntityTable<Routine, "id">;
+  workouts: EntityTable<Workout, "id">;
+  workout_sets: EntityTable<WorkoutSet, "id">;
+  sleep_logs: EntityTable<SleepLog, "id">;
+  goal_entries: EntityTable<GoalEntry, "id">;
 };
 
 // Indexes only; every field is stored. Records are few, so filtering happens in memory.
@@ -65,6 +90,16 @@ db.version(4)
         if (card.state === undefined) Object.assign(card, newMemory(card.created_at));
       }),
   );
+
+// Milestone 7: workouts and their routines and sets, sleep (one log a night),
+// and each update to a goal's value, for its chart.
+db.version(5).stores({
+  routines: "id, position",
+  workouts: "id, started_at",
+  workout_sets: "id, workout_id",
+  sleep_logs: "id, &night",
+  goal_entries: "id, goal_id, at",
+});
 
 export type Result<T> = { data: T | undefined; isPending: boolean; isError: boolean };
 
