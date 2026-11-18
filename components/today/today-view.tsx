@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Plus, Sparkles } from "lucide-react";
+import { Plus, RotateCcw, Sparkles } from "lucide-react";
 import { ActionButton } from "@/components/common/action-button";
 import { AddFab } from "@/components/common/add-fab";
 import { Card, GroupLabel, Skeleton } from "@/components/common/card";
@@ -11,13 +11,18 @@ import { AssignmentRow } from "@/components/homework/assignment-row";
 import { GoalsTodayCard } from "@/components/today/goals-card";
 import { HabitsCard } from "@/components/today/habits-card";
 import { LifeRow } from "@/components/today/life-row";
+import { upcomingTests } from "@/components/study/summary";
 import { useAssistant } from "@/lib/assistant/store";
 import { useAssignments } from "@/lib/data/assignments";
 import { useCourses } from "@/lib/data/courses";
+import { useCards, useDecks, useFocusSessions, useReviews } from "@/lib/data/study";
 import { useProfile } from "@/lib/data/profile";
 import { addDays, formatDuration, formatLongDate, formatShortDate, greeting, startOfDay, todayOrTonight, weekdayInitial, weekdayName } from "@/lib/dates";
 import { DEFAULT_ESTIMATE_MIN, attention, estimateOf, nextTest, workload } from "@/lib/domain/attention";
+import { focusedMinutes } from "@/lib/domain/focus";
 import { streaksAtRisk } from "@/lib/domain/habits";
+import { isDue, mastery, percent } from "@/lib/domain/srs";
+import { AT_RISK_DAYS, testsAtRisk } from "@/lib/domain/study";
 import { daysBetween, formatTimeOfDay, fromISODate, toISODate } from "@/lib/domain/local-date";
 import { useUI } from "@/lib/ui-store";
 import { useNow } from "@/lib/use-now";
@@ -32,7 +37,12 @@ export function TodayView() {
   const assignments = useAssignments();
   const courses = useCourses();
   const openEditor = useUI((s) => s.openEditor);
+  const openReview = useUI((s) => s.openReview);
   const showAssistant = useUI((s) => s.showAssistant);
+  const decks = useDecks();
+  const cards = useCards();
+  const focus = useFocusSessions();
+  const reviews = useReviews();
   const ask = useAssistant((s) => s.ask);
 
   const today = useMemo(() => (now ? startOfDay(now) : null), [now]);
@@ -52,6 +62,30 @@ export function TodayView() {
   const totalToday = doneToday + dueNow.length;
   const nextTimed = groups?.today.find((a) => a.due_time);
   const attentionCount = groups ? groups.overdue.length + groups.today.length + groups.upcoming.length + life.length : 0;
+
+  // How well each test coming up is known, from its decks' cards, and the ones at risk.
+  const allCards = cards.data ?? [];
+  const testCards = (testId: string) => {
+    const deckIds = new Set((decks.data ?? []).filter((d) => d.assignment_id === testId).map((d) => d.id));
+    return { deckIds, own: allCards.filter((c) => deckIds.has(c.deck_id)) };
+  };
+  const atRisk = new Map(
+    today && now
+      ? testsAtRisk(
+          upcomingTests(items, today, AT_RISK_DAYS).map(({ test, days }) => {
+            const { deckIds, own } = testCards(test.id);
+            const studied =
+              (focus.data ?? []).some((s) => (s.assignment_id === test.id || (s.deck_id !== null && deckIds.has(s.deck_id))) && focusedMinutes(s, now) > 0) ||
+              (reviews.data ?? []).some((r) => deckIds.has(r.deck_id));
+            return { id: test.id, days, cards: own.length, mastery: mastery(own, now), studied };
+          }),
+        ).map((r) => [r.id, r.reason])
+      : [],
+  );
+  // A test due today stays under Today; one later in the week moves from Coming up to At risk.
+  const riskRows = (groups?.upcoming ?? []).filter((a) => atRisk.has(a.id));
+  const comingUp = (groups?.upcoming ?? []).filter((a) => !atRisk.has(a.id));
+  const dueCards = now ? allCards.filter((c) => isDue(c, now)).length : 0;
 
   const load = now ? workload(items, now) : [];
   const maxLoad = Math.max(...load, 1);
@@ -177,7 +211,8 @@ export function TodayView() {
                   {[
                     { key: "overdue", label: "Overdue", hot: true, rows: groups?.overdue ?? [] },
                     { key: "today", label: when === "tonight" ? "Tonight" : "Today", hot: false, rows: groups?.today ?? [] },
-                    { key: "upcoming", label: "Coming up", hot: false, rows: groups?.upcoming ?? [] },
+                    { key: "at-risk", label: "At risk", hot: true, rows: riskRows },
+                    { key: "upcoming", label: "Coming up", hot: false, rows: comingUp },
                   ]
                     .filter((g) => g.rows.length > 0)
                     .map((group) => (
@@ -187,7 +222,7 @@ export function TodayView() {
                         </GroupLabel>
                         <ul>
                           {group.rows.map((item) => (
-                            <AssignmentRow key={item.id} item={item} course={courseById.get(item.course_id ?? "")} now={now} />
+                            <AssignmentRow key={item.id} item={item} course={courseById.get(item.course_id ?? "")} now={now} reason={atRisk.get(item.id)} />
                           ))}
                         </ul>
                       </div>
@@ -256,7 +291,12 @@ export function TodayView() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-display text-[17px] leading-[1.15] font-medium">{test.title}</div>
                       <div className="mt-0.5 truncate text-[11.5px] text-ink-3 pointer-coarse:text-[12.5px]">
-                        {[courseById.get(test.course_id ?? "")?.name, test.kind === "quiz" ? "Quiz" : "Test", testDays === 0 ? "today" : null]
+                        {[
+                          courseById.get(test.course_id ?? "")?.name,
+                          test.kind === "quiz" ? "Quiz" : "Test",
+                          testDays === 0 ? "today" : null,
+                          now && testCards(test.id).own.length ? `${percent(mastery(testCards(test.id).own, now))} known` : null,
+                        ]
                           .filter(Boolean)
                           .join(" · ")}
                       </div>
@@ -269,6 +309,19 @@ export function TodayView() {
                 )}
               </Card>
 
+              {dueCards > 0 && (
+                <Card title="Flashcards" aside={<span className="ml-auto text-[11.5px] text-ink-3 tabular">{dueCards} due</span>}>
+                  <div className="flex items-center gap-3 px-3.5 py-3" data-review-today>
+                    <p className="min-w-0 flex-1 text-[13px] leading-snug text-ink-2 pointer-coarse:text-[14px]">
+                      {dueCards === 1 ? "1 card is" : `${dueCards} cards are`} due for review.
+                    </p>
+                    <ActionButton tone="gold" onClick={() => openReview(null)}>
+                      <RotateCcw />
+                      Review
+                    </ActionButton>
+                  </div>
+                </Card>
+              )}
               {today && <HabitsCard today={today} />}
               {now && <GoalsTodayCard now={now} />}
             </div>
