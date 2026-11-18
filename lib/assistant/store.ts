@@ -201,7 +201,19 @@ export const useAssistant = create<AssistantState>()((set, get) => {
       }
     } catch (error) {
       const stopped = error instanceof DOMException && error.name === "AbortError";
-      update((m) => ({ error: stopped ? (m.text ? null : "Stopped.") : error instanceof Error ? error.message : "Something went wrong. Try again." }));
+      // With no connection, fetch fails with a TypeError: "Failed to fetch", "NetworkError…", or Safari's "Load failed".
+      const offline = navigator.onLine === false || (error instanceof TypeError && /fetch|network|load failed/i.test(error.message));
+      update((m) => ({
+        error: stopped
+          ? m.text
+            ? null
+            : "Stopped."
+          : offline
+            ? "No connection. The assistant needs the internet; everything else works offline."
+            : error instanceof Error
+              ? error.message
+              : "Something went wrong. Try again.",
+      }));
     } finally {
       controller = null;
       update(() => ({ pending: false, status: null }));
