@@ -2,11 +2,11 @@
 
 A student life dashboard for Centennial Academy: school, homework, fitness and personal goals in one place, with AI study help built in.
 
-**Status:** Milestone 4, Today with habits and goals (2026-11-17). Habits with fair streaks and a strength score, goals that say whether they are on track, and a Today page that brings homework, habits and goals together, with a streak about to break listed under Needs attention. Homework by month or week on the calendar, moved by dragging; add homework by typing it the way you would say it. Everything is saved on the device, works with no connection, and installs to a phone's Home Screen.
+**Status:** Milestone 5, the AI assistant (2026-11-18). An assistant, labelled AI, that plans your evening, breaks work into steps, adds homework from a sentence and makes flashcards from your notes, with every change waiting for your Confirm; multiple-choice quizzes on your decks. It is behind an access code, with daily limits and a monthly cap. Also: Today with habits and goals, homework by month or week on the calendar, and homework added by typing it. Your work is saved on the device, works with no connection, and installs to a phone's Home Screen.
 
 **Live, for testing:** https://vivit-dashboard.vercel.app (unlisted and kept out of search engines while the school decides about the seal).
 
-![Today on a laptop, a tablet and a phone](docs/screenshots/m4-today-overview.png)
+![The assistant on a laptop, a tablet and a phone](docs/screenshots/m5-assistant-overview.png)
 
 ## Put it on your phone
 
@@ -53,6 +53,8 @@ npm install
 npm run dev
 ```
 
+The AI needs settings from Vercel: `vercel env pull .env.development.local` brings the access codes, the monthly cap and the Upstash settings, and `ANTHROPIC_API_KEY` is added there by hand. Without them, everything but the assistant and flashcards from notes works.
+
 | Command | What it does |
 |---|---|
 | `npm run dev` | Development server on http://localhost:3000 |
@@ -64,6 +66,8 @@ npm run dev
 | `npm run icons` | Regenerate the app icons from the torch |
 | `node scripts/screenshots.mjs <url> <prefix> --seed [--path=/homework]` | Screenshots at phone, phone sideways, tablet and laptop sizes, with a made-up student's week (in Git Bash, prefix with `MSYS_NO_PATHCONV=1`) |
 | `node scripts/check-pwa.mjs <url>` | Checks that a production build installs and opens offline |
+| `node scripts/check-cards.mjs <url>` | The flashcard quality check on five open passages (needs `VIVIT_ACCESS_CODE`; calls the real AI) |
+| `node scripts/try-assistant.mjs <url> "<question>"` | Asks the real assistant one question and prints what streams back (needs `VIVIT_ACCESS_CODE`) |
 
 ## Documents
 

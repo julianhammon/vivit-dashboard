@@ -267,3 +267,59 @@ Today: [overview](screenshots/m4-today-overview.png).
 ### Next
 
 Milestone 5, the assistant: plan my evening, break an assignment into steps, quick add in plain language, and flashcards and quizzes from notes, with a confirmation before any change. It is the first milestone that needs a server and an AI key, so how the AI is paid for and kept from misuse on a site with no accounts is settled first.
+
+---
+
+## 2026-11-18 · Milestone 5: the AI assistant
+
+**Goal for the session:** the AI assistant the plan describes: plan my evening, break an assignment into steps, quick add in plain words, flashcards and quizzes from notes, with a confirmation before any change. All of it on a public site with no accounts, without letting it run up a bill.
+
+### What was done
+
+- **Access and cost, decided by Julian first.** An access code typed once per device; 40 requests per device per day and 150 per network; a $10 monthly cap. The counts live in Upstash Redis, added through the Vercel Marketplace: counts only, with network addresses hashed. Model: Claude Opus 5.5 at low effort.
+- **The assistant.** A server route gives Claude tools that read a snapshot of the student's work, sent from their browser with each question, and tools that propose changes. Replies stream in. Each proposal shows exactly what would change, with Confirm or Not now, and Undo after. It is labelled AI and says what is sent.
+- **Ask from anywhere.** The panel's suggested questions; an assignment's editor (steps, an estimate, and flashcards or the quiz for a test); Plan my evening on Today; and the command palette, where any question can go to the assistant.
+- **Study.** Flashcards from typed notes or a photo of a page, in a form checked against a schema, looked over before keeping. Decks with their cards. Multiple-choice quizzes built on the device. Tests coming up, each with Quiz me or Make flashcards.
+- **The plan's flashcard quality check**, on five Wikipedia passages from the SQuAD dataset, before shipping.
+- **Fixes.** No red anywhere (form errors and delete buttons still had Matrix Core's). The coming-soon pages describe the school's plan, not the personal app. The palette's search box has a label. With no connection, the assistant says so plainly.
+- Pull request [#9](https://github.com/julianhammon/vivit-dashboard/pull/9), release v0.5.0.
+
+![The assistant on a laptop, a tablet and a phone](screenshots/m5-assistant-overview.png)
+
+Study: [overview](screenshots/m5-study-overview.png).
+
+### Decisions, and why
+
+| Decision | Why |
+|---|---|
+| An access code, daily limits and a monthly cap, counted on the server | The site is public, has no accounts, and every AI request is paid for by the project's key. Julian chose the cap and the model. |
+| The browser sends a snapshot, and the tools read from it | The student's work lives only in their browser. Reading through tools means only what the model asks for reaches it, and their name and school never do. |
+| The assistant proposes; the student confirms | The plan's rule, and the safe default for a student's own work. Each card says exactly what would change, and Undo follows. |
+| Quizzes built on the device | Made from each card's own wrong answers, so a quiz costs nothing and works offline. |
+| The instructions and tools cached for an hour as one shared start | The first measurements put a question at 4 to 5 cents, most of it writing the same instructions to the cache again. Marking them as a shared start cut a follow-up to about 2 cents. |
+| No provider interface yet | Nothing uses a second model. It comes when something does. |
+| The browser does not load the schema library | The server checks every proposal against the schema before sending it, so pages stay lighter on a phone. |
+| The Study screens built in parallel by a helper agent in its own worktree | The shared pieces (data, UI state, the flashcard route) were committed first, so the two halves merged with no conflicts. |
+
+### What was learned
+
+- The automatic cache marker sits after each question's own date-and-time line, so every question paid to write the whole conversation to the cache again. A marker on the shared instructions fixed it.
+- Anything the model writes before a tool call streams to the student. It once wrote a note to itself into the chat; the instructions now say so.
+- Once the app's service worker controls a page, Playwright cannot always see its requests, so the tests that stand in for the AI block the service worker. The install check covers it.
+- A session ended in the middle of a `git checkout`, leaving `.git/HEAD` and seven files as zero bytes. HEAD was rewritten by hand and the files restored from git. Everything had already been pushed.
+
+### Checked
+
+| Check | Result |
+|---|---|
+| Type check, lint | Pass |
+| Unit tests | 94 passing; 30 new |
+| Browser tests, local production build | 59 passing at phone and laptop size, 1 skipped (the palette shortcut on a phone). The AI tests passed 75 of 75, three times over. |
+| Browser tests, against the live site | 59 passing, 1 skipped |
+| Installs and works offline, on the live site | 9 checks pass |
+| The real AI, on the live site | A question answered with an evening plan. The flashcard check passes on all five passages. |
+| AI spending while building and testing | $0.51 of the month's $10 |
+
+### Next
+
+Milestone 6, Study Arena: spaced repetition for flashcards (FSRS), a Pomodoro focus timer, and mastery progress for each test.
