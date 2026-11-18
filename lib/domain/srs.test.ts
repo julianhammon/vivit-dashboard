@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MemoryState, StudyCard } from "@/lib/data/types";
-import { intervalLabel, isDue, mastery, preview, rate, recall, reviewQueue, scheduler } from "@/lib/domain/srs";
+import { intervalLabel, isDue, mastery, preview, rate, recall, reviewQueue, scheduler, validMemory } from "@/lib/domain/srs";
 
 const fixed = scheduler(false);
 const now = new Date("2026-11-12T15:00:00Z");
@@ -113,5 +113,17 @@ describe("what is due, and in what order", () => {
   it("always counts a card never studied as due, even one made a moment from now", () => {
     expect(isDue({ due: "2026-11-12T15:00:30Z", state: 0 }, now)).toBe(true);
     expect(isDue({ due: "2026-11-12T15:00:30Z", state: 1 }, now)).toBe(false);
+  });
+});
+
+describe("a card whose memory is not readable", () => {
+  const broken = { due: undefined, state: undefined, created_at: "2026-11-01T00:00:00Z" } as unknown as MemoryState;
+
+  it("counts as new: due, not known, and answerable without an error", () => {
+    expect(validMemory(broken)).toMatchObject({ state: 0, reps: 0, due: "2026-11-01T00:00:00Z" });
+    expect(isDue(broken, now)).toBe(true);
+    expect(recall(broken, now)).toBe(0);
+    expect(() => preview(broken, now, fixed)).not.toThrow();
+    expect(rate(broken, 3, now, fixed).reps).toBe(1);
   });
 });

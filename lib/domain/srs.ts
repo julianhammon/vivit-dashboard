@@ -1,7 +1,9 @@
 import { fsrs, type Card as FsrsCard, type FSRS, type State } from "ts-fsrs";
 import type { CardState, Grade, MemoryState, StudyCard } from "@/lib/data/types";
 
-export { newMemory } from "@/lib/domain/memory";
+import { newMemory } from "@/lib/domain/memory";
+
+export { newMemory };
 
 // Spaced repetition with FSRS (ts-fsrs). Each card keeps a memory state;
 // answering Again, Hard, Good or Easy moves it, and FSRS picks the moment the
@@ -42,7 +44,23 @@ export function memoryOf(card: MemoryState): MemoryState {
   };
 }
 
-function toFsrs(m: MemoryState): FsrsCard {
+/**
+ * A card's memory, or a new card's when what is stored is not one (a card
+ * saved without it, or with a state FSRS does not know). A bad record must
+ * never break a page; at worst the card is asked again as new.
+ */
+export function validMemory(m: Partial<MemoryState> & { created_at?: string }): MemoryState {
+  const ok = (n: unknown) => typeof n === "number" && Number.isFinite(n);
+  const valid =
+    (m.state === 0 || m.state === 1 || m.state === 2 || m.state === 3) &&
+    typeof m.due === "string" &&
+    Number.isFinite(Date.parse(m.due)) &&
+    [m.stability, m.difficulty, m.elapsed_days, m.scheduled_days, m.learning_steps, m.reps, m.lapses].every(ok);
+  return valid ? memoryOf(m as MemoryState) : newMemory(m.created_at ?? new Date(0).toISOString());
+}
+
+function toFsrs(raw: MemoryState): FsrsCard {
+  const m = validMemory(raw);
   return {
     due: new Date(m.due),
     stability: Number(m.stability),
@@ -97,13 +115,15 @@ export function preview(m: MemoryState, now: Date, fsrsScheduler: FSRS = schedul
   return { 1: label(1), 2: label(2), 3: label(3), 4: label(4) };
 }
 
-/** Due now. A card never studied always is, whatever its clock says. */
+/** Due now. A card never studied always is, whatever its clock says, and so is one whose memory is not readable. */
 export function isDue(m: Pick<MemoryState, "due" | "state">, now: Date): boolean {
-  return m.state === 0 || Date.parse(m.due) <= now.getTime();
+  const due = Date.parse(m.due);
+  return m.state === 0 || !Number.isFinite(due) || !(m.state === 1 || m.state === 2 || m.state === 3) || due <= now.getTime();
 }
 
 /** The chance of recalling it now, 0 to 1. A card never reviewed counts as 0. */
-export function recall(m: MemoryState, now: Date): number {
+export function recall(raw: MemoryState, now: Date): number {
+  const m = validMemory(raw);
   if (m.reps === 0 || m.state === 0) return 0;
   const r = scheduler().get_retrievability(toFsrs(m), now, false);
   return Number.isFinite(r) ? Math.min(1, Math.max(0, r)) : 0;
