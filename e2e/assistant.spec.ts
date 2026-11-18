@@ -1,0 +1,299 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+// The assistant, end to end in a browser, with the AI's answers stood in for
+// at the network: the access code (and a wrong one), what a question carries
+// (a snapshot of the work, never the student's name), proposals that change
+// nothing until Confirm, Undo, Not now, refusals, the conversation surviving a
+// reload, and asking from the command palette. No real AI calls, no cost.
+
+const pageErrors = new WeakMap<Page, string[]>();
+test.beforeEach(async ({ page }) => {
+  const errors: string[] = [];
+  pageErrors.set(page, errors);
+  page.on("pageerror", (error) => errors.push(error.message.split(/\r?\n/)[0]));
+});
+test.afterEach(async ({ page }) => {
+  expect(pageErrors.get(page) ?? [], "errors thrown in the page").toEqual([]);
+});
+
+const CODE = "TEST-CODE1";
+const pad = (n: number) => String(n).padStart(2, "0");
+function day(offset: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+const record = () => {
+  const stamp = new Date().toISOString();
+  return { source: "local", external_id: null, read_only: false, created_at: stamp, updated_at: stamp, deleted_at: null };
+};
+
+/** A device set up as "Tester", with one course and one essay due in two days. */
+async function setUp(page: Page) {
+  await page.goto("/setup");
+  await page.getByRole("textbox", { name: "Name" }).fill("Tester");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  if (await page.getByRole("heading", { name: "Put it on your phone" }).isVisible()) await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.evaluate(
+    async ({ course, essay }) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const open = indexedDB.open("vivit");
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+      });
+      const tx = db.transaction(["courses", "assignments"], "readwrite");
+      tx.objectStore("courses").put(course);
+      tx.objectStore("assignments").put(essay);
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    },
+    {
+      course: { id: "c-his", name: "US History", code: "HIS", position: 0, ...record() },
+      essay: {
+        id: "a-essay",
+        course_id: "c-his",
+        title: "Essay draft: Reconstruction",
+        kind: "project",
+        notes: null,
+        url: null,
+        due_date: day(2),
+        due_time: null,
+        estimate_min: 120,
+        status: "todo",
+        completed_at: null,
+        ...record(),
+      },
+    },
+  );
+  await page.reload();
+}
+
+/** The assistant panel: docked on a laptop, a drawer from the tab bar on a phone. */
+async function openAssistant(page: Page): Promise<Locator> {
+  const docked = page.getByRole("complementary", { name: "Assistant" });
+  if (await docked.isVisible()) return docked;
+  await page.getByRole("button", { name: "Assistant", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Assistant" });
+  await expect(drawer).toBeVisible();
+  return drawer;
+}
+
+async function turnOn(panel: Locator, code = CODE) {
+  await panel.getByRole("textbox", { name: "Access code" }).fill(code);
+  await panel.getByRole("button", { name: "Turn on" }).click();
+}
+
+type Body = { code: string; device: string; messages: { role: string; content: string }[]; context: { today: string; focus: string | null }; snapshot: { assignments: { id: string; title: string }[] } };
+type Answer = { status: number; json: unknown } | { events: object[] };
+
+/** Stands in for the AI: each request gets the next answer. Returns the requests made. */
+async function fakeAssistant(page: Page, answer: (body: Body, n: number) => Answer): Promise<Body[]> {
+  const seen: Body[] = [];
+  await page.route("**/api/assistant", async (route) => {
+    const body = route.request().postDataJSON() as Body;
+    seen.push(body);
+    const a = answer(body, seen.length);
+    if ("events" in a) {
+      await route.fulfill({ status: 200, contentType: "application/x-ndjson", body: a.events.map((e) => JSON.stringify(e)).join("\n") + "\n" });
+    } else {
+      await route.fulfill({ status: a.status, contentType: "application/json", body: JSON.stringify(a.json) });
+    }
+  });
+  return seen;
+}
+
+const say = (text: string) => ({ events: [{ type: "status", text: "Looking at your homework" }, { type: "text", text }, { type: "done" }] });
+
+async function ask(panel: Locator, text: string) {
+  const box = panel.getByRole("textbox", { name: "Message the assistant" });
+  await box.fill(text);
+  await box.press("Enter");
+}
+
+/** Reads one assignment straight from the browser's database. */
+async function assignment(page: Page, id: string) {
+  return page.evaluate(async (key) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("vivit");
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    const row = await new Promise<Record<string, unknown> | undefined>((resolve) => {
+      const get = db.transaction("assignments").objectStore("assignments").get(key);
+      get.onsuccess = () => resolve(get.result as Record<string, unknown> | undefined);
+    });
+    db.close();
+    return row;
+  }, id);
+}
+
+async function assignmentsTitled(page: Page, title: string) {
+  return page.evaluate(async (wanted) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("vivit");
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    const rows = await new Promise<Record<string, unknown>[]>((resolve) => {
+      const all = db.transaction("assignments").objectStore("assignments").getAll();
+      all.onsuccess = () => resolve(all.result as Record<string, unknown>[]);
+    });
+    db.close();
+    return rows.filter((r) => r.title === wanted).map((r) => ({ deleted: Boolean(r.deleted_at), kind: r.kind, due_date: r.due_date }));
+  }, title);
+}
+
+test("the assistant asks for the access code once, and asks again after a wrong one, keeping the question", async ({ page }) => {
+  await setUp(page);
+  const seen = await fakeAssistant(page, (body) =>
+    body.code === CODE ? say("You have **one** thing due: the Reconstruction essay draft.") : { status: 401, json: { error: "That access code is not right.", reason: "code" } },
+  );
+  const panel = await openAssistant(page);
+  await expect(panel.getByRole("heading", { name: "Turn on the AI assistant" })).toBeVisible();
+  await expect(panel.getByRole("textbox", { name: "Message the assistant" })).toBeDisabled();
+
+  await turnOn(panel, "WRONG-CODE");
+  await panel.getByRole("button", { name: "What is due this week?" }).click();
+  // Turned away: the code screen comes back with the reason, and the question waits.
+  await expect(panel.getByRole("alert")).toHaveText("That access code is not right.");
+  await expect(panel.getByText("Your question is sent as soon as the code is in.")).toBeVisible();
+
+  await turnOn(panel);
+  await expect(panel.locator("[data-reply]").last()).toContainText("one thing due");
+  expect(seen).toHaveLength(2);
+  const sent = seen[1];
+  expect(sent.code).toBe(CODE);
+  expect(sent.device).toMatch(/^[0-9a-f-]{36}$/);
+  expect(sent.messages.at(-1)?.content).toMatch(/^\[\w+day \d{4}-\d{2}-\d{2}, \d{2}:\d{2} .*\]\nWhat is due this week\?$/);
+  // The work goes with the question; the student's name does not.
+  expect(sent.snapshot.assignments.map((a) => a.title)).toContain("Essay draft: Reconstruction");
+  expect(JSON.stringify(sent)).not.toContain("Tester");
+});
+
+test("a proposed change waits for Confirm, and Undo takes it back", async ({ page }) => {
+  await setUp(page);
+  await fakeAssistant(page, () => ({
+    events: [
+      { type: "text", text: "Here it is, for you to confirm." },
+      {
+        type: "proposal",
+        id: "p-1",
+        proposal: { kind: "add-assignments", items: [{ title: "Unit 3 test", course: "US History", kind: "test", due_date: day(3), due_time: "08:00", estimate_min: 60, notes: null }] },
+      },
+      { type: "done" },
+    ],
+  }));
+  const panel = await openAssistant(page);
+  await turnOn(panel);
+  await ask(panel, "I have a history test in 3 days at 8am");
+
+  const card = panel.locator('[data-proposal="waiting"]');
+  await expect(card).toContainText("Add this?");
+  await expect(card).toContainText("Unit 3 test");
+  await expect(card).toContainText("US History · Test");
+  // Nothing is saved before Confirm.
+  expect(await assignmentsTitled(page, "Unit 3 test")).toEqual([]);
+
+  await card.getByRole("button", { name: "Confirm" }).click();
+  const done = panel.locator('[data-proposal="done"]');
+  await expect(done).toContainText("Added “Unit 3 test”");
+  expect(await assignmentsTitled(page, "Unit 3 test")).toEqual([{ deleted: false, kind: "test", due_date: day(3) }]);
+
+  await done.getByRole("button", { name: "Undo" }).click();
+  await expect(panel.locator('[data-proposal="undone"]')).toContainText("Undone");
+  expect(await assignmentsTitled(page, "Unit 3 test")).toEqual([{ deleted: true, kind: "test", due_date: day(3) }]);
+});
+
+test("Not now leaves the work as it was", async ({ page }) => {
+  await setUp(page);
+  await fakeAssistant(page, () => ({
+    events: [
+      { type: "proposal", id: "p-2", proposal: { kind: "change-assignment", assignment_id: "a-essay", title: "Essay draft: Reconstruction", changes: { due_date: day(5) } } },
+      { type: "done" },
+    ],
+  }));
+  const panel = await openAssistant(page);
+  await turnOn(panel);
+  await ask(panel, "Move my essay to later in the week");
+  const card = panel.locator('[data-proposal="waiting"]');
+  await expect(card).toContainText("Change “Essay draft: Reconstruction”?");
+  await card.getByRole("button", { name: "Not now" }).click();
+  await expect(panel.locator('[data-proposal="dismissed"]')).toContainText("Not saved");
+  expect((await assignment(page, "a-essay"))?.due_date).toBe(day(2));
+});
+
+test("steps saved by the assistant go into the assignment's notes", async ({ page }) => {
+  await setUp(page);
+  await fakeAssistant(page, () => ({
+    events: [
+      {
+        type: "proposal",
+        id: "p-3",
+        proposal: {
+          kind: "save-steps",
+          assignment_id: "a-essay",
+          title: "Essay draft: Reconstruction",
+          steps: [
+            { text: "Outline the argument", minutes: 20 },
+            { text: "Write the body", minutes: 60 },
+          ],
+        },
+      },
+      { type: "done" },
+    ],
+  }));
+  const panel = await openAssistant(page);
+  await turnOn(panel);
+  await ask(panel, "Break my essay into steps");
+  await panel.locator('[data-proposal="waiting"]').getByRole("button", { name: "Confirm" }).click();
+  await expect(panel.locator('[data-proposal="done"]')).toContainText("Saved 2 steps");
+  expect((await assignment(page, "a-essay"))?.notes).toBe("Steps:\n1. Outline the argument (20 min)\n2. Write the body (60 min)");
+});
+
+test("a refusal from the server is shown plainly, and the conversation stays after a reload", async ({ page }) => {
+  await setUp(page);
+  await fakeAssistant(page, (_body, n) =>
+    n === 1 ? say("Start with the essay outline.") : { status: 429, json: { error: "That is the 40 requests this device gets today. Try again tomorrow.", reason: "limit" } },
+  );
+  let panel = await openAssistant(page);
+  await turnOn(panel);
+  await ask(panel, "What should I do first?");
+  await expect(panel.locator("[data-reply]").last()).toContainText("essay outline");
+  await ask(panel, "And then?");
+  await expect(panel.getByRole("alert")).toContainText("40 requests this device gets today");
+
+  await page.reload();
+  panel = await openAssistant(page);
+  await expect(panel.getByText("What should I do first?")).toBeVisible();
+  await expect(panel.locator("[data-reply]").first()).toContainText("essay outline");
+});
+
+test("a question typed into the command palette goes to the assistant", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The palette's keyboard shortcut is for keyboards; the phone has the tab bar.");
+  await setUp(page);
+  const seen = await fakeAssistant(page, () => say("Balance the atoms, then the charges."));
+  const panel = await openAssistant(page);
+  await turnOn(panel);
+  await page.keyboard.press("Control+k");
+  const search = page.getByRole("combobox", { name: "Search, jump to, or ask" });
+  await search.fill("how do I balance a redox equation");
+  await page.getByRole("option", { name: /Ask: “how do I balance a redox equation”/ }).click();
+  await expect(panel.locator("[data-reply]").last()).toContainText("Balance the atoms");
+  expect(seen[0].messages.at(-1)?.content).toContain("how do I balance a redox equation");
+});
+
+test("nothing in the assistant is wider than the screen", async ({ page }) => {
+  await setUp(page);
+  await fakeAssistant(page, () => say("A long answer ".repeat(40)));
+  const panel = await openAssistant(page);
+  await turnOn(panel);
+  await ask(panel, "Plan my evening.");
+  await expect(panel.locator("[data-reply]").last()).toContainText("A long answer");
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  expect(wide).toBe(false);
+});

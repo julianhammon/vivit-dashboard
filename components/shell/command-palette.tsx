@@ -60,7 +60,7 @@ export function CommandPalette() {
       className="sm:max-w-lg"
     >
       <Command>
-        <CommandInput placeholder="Search, jump to, or ask" value={query} onValueChange={setQuery} />
+        <CommandInput aria-label="Search, jump to, or ask" placeholder="Search, jump to, or ask" value={query} onValueChange={setQuery} />
         <CommandList>
           {question.length < 3 && <CommandEmpty>Nothing matches.</CommandEmpty>}
           {COMMAND_GROUPS.map((group) => (
