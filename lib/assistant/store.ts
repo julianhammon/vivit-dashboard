@@ -4,7 +4,6 @@ import { create } from "zustand";
 import { postAI, refusalOf, useAccess, type Refusal } from "@/lib/assistant/access";
 import { applyProposal, runUndo, type Undo } from "@/lib/assistant/proposals";
 import type { AssistantContext, ChatTurn, OpenTarget, Proposal, StreamEvent } from "@/lib/assistant/protocol";
-import { Proposal as ProposalSchema } from "@/lib/assistant/protocol";
 import { contextLine } from "@/lib/assistant/prompt";
 import { buildSnapshot } from "@/lib/assistant/snapshot";
 import { toISODate } from "@/lib/domain/local-date";
@@ -58,6 +57,7 @@ type AssistantState = {
 };
 
 const STORAGE_KEY = "vivit.assistant.chat.v1";
+const KINDS: ReadonlySet<string> = new Set<Proposal["kind"]>(["add-assignments", "change-assignment", "finish-assignments", "save-steps", "add-deck"]);
 const KEEP = 40;
 /** How many earlier messages go with each question. Older ones are dropped from the request, not from the screen. */
 const HISTORY = 16;
@@ -190,10 +190,9 @@ export const useAssistant = create<AssistantState>()((set, get) => {
           if (event.type === "text") update((m) => ({ text: m.text + event.text, status: null }));
           else if (event.type === "status") update(() => ({ status: event.text }));
           else if (event.type === "proposal") {
-            // Checked again here: only a well-formed proposal can ever be confirmed.
-            const parsed = ProposalSchema.safeParse(event.proposal);
-            if (parsed.success) {
-              const proposal: ChatProposal = { id: event.id, proposal: parsed.data, state: "waiting", label: null, undo: null, error: null };
+            // The server checked it against the schema before sending it; this keeps out anything else.
+            if (KINDS.has(event.proposal?.kind)) {
+              const proposal: ChatProposal = { id: event.id, proposal: event.proposal, state: "waiting", label: null, undo: null, error: null };
               update((m) => ({ proposals: [...m.proposals, proposal] }));
             }
           } else if (event.type === "open") update((m) => ({ opens: [...m.opens, event.target] }));

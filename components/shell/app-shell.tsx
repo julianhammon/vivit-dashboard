@@ -156,7 +156,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <SheetHeader className="sr-only">
             <SheetTitle>Assistant</SheetTitle>
-            <SheetDescription>A preview of the assistant with sample content.</SheetDescription>
+            <SheetDescription>Ask the AI assistant about your work, or ask it to add something. Changes wait for your Confirm.</SheetDescription>
           </SheetHeader>
           <AssistantContent roomy onClose={closeDrawer} />
         </SheetContent>
