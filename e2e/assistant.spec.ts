@@ -6,6 +6,11 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 // nothing until Confirm, Undo, Not now, refusals, the conversation surviving a
 // reload, and asking from the command palette. No real AI calls, no cost.
 
+// The AI's answers are stood in for at the network. Once the app's service worker
+// controls a page, Playwright cannot always see its requests, so these tests run
+// without one; the install and offline check (scripts/check-pwa.mjs) covers it.
+test.use({ serviceWorkers: "block" });
+
 const pageErrors = new WeakMap<Page, string[]>();
 test.beforeEach(async ({ page }) => {
   const errors: string[] = [];

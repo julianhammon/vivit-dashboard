@@ -1,5 +1,10 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+// The AI's answers are stood in for at the network. Once the app's service worker
+// controls a page, Playwright cannot always see its requests, so these tests run
+// without one; the install and offline check (scripts/check-pwa.mjs) covers it.
+test.use({ serviceWorkers: "block" });
+
 // Study, end to end, on a device that has been set up: flashcards are made
 // from pasted notes or a photo (the AI is mocked: no real AI calls), looked
 // over and kept as a deck only when the student says so; the deck is listed,
