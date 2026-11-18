@@ -3,6 +3,7 @@ import { TOPIC_MAX } from "@/components/study/limits";
 import { count, quizzable, summarize, testTopic, upcomingTests } from "@/components/study/summary";
 import type { Assignment, Course, Deck, StudyCard } from "@/lib/data/types";
 import { buildQuiz } from "@/lib/domain/quiz";
+import { newMemory } from "@/lib/domain/memory";
 
 const stamps = { source: "local", external_id: null, read_only: false, created_at: "2026-11-01T00:00:00Z", updated_at: "2026-11-01T00:00:00Z", deleted_at: null };
 
@@ -33,6 +34,7 @@ const card = (id: string, deckId: string, back: string, distractors: string[] = 
   back,
   distractors,
   position: 0,
+  ...newMemory(stamps.created_at),
   ...stamps,
 });
 

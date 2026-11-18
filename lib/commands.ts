@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { CalendarClock, CalendarDays, CalendarRange, Flag, Layers, PanelLeft, PanelRight, Plus, RotateCcw, Sparkles, Target } from "lucide-react";
+import { CalendarClock, CalendarDays, CalendarRange, Flag, Layers, PanelLeft, PanelRight, Plus, Repeat, RotateCcw, Sparkles, Target, Timer } from "lucide-react";
 import { VIEWS } from "@/lib/nav";
 import type { CalendarView } from "@/lib/ui-store";
 
@@ -22,6 +22,10 @@ export type CommandContext = {
     /** Shows the assistant and asks it this. */
     askAssistant: (text: string) => void;
     openNotes: () => void;
+    /** Reviews the flashcards that are due, from every deck. */
+    openReview: () => void;
+    /** Starts a focus session of this many minutes. */
+    startFocus: (minutes: number) => void;
   };
 };
 
@@ -86,6 +90,24 @@ export const COMMANDS: AppCommand[] = [
     keywords: ["flashcards", "cards", "notes", "study", "quiz", "photo", "ai"],
     icon: Layers,
     run: (ctx) => ctx.ui.openNotes(),
+  },
+  {
+    id: "study.review",
+    group: "Assistant",
+    title: "Review flashcards",
+    description: "Review the flashcards that are due. Spaced repetition brings each card back just before you would forget it.",
+    keywords: ["review", "flashcards", "cards", "study", "spaced repetition", "due"],
+    icon: Repeat,
+    run: (ctx) => ctx.ui.openReview(),
+  },
+  {
+    id: "focus.start",
+    group: "Assistant",
+    title: "Start a 25-minute focus",
+    description: "Start the focus timer: 25 minutes of work, then a 5-minute break.",
+    keywords: ["focus", "timer", "pomodoro", "study", "concentrate", "work"],
+    icon: Timer,
+    run: (ctx) => ctx.ui.startFocus(25),
   },
   {
     id: "assistant.open",

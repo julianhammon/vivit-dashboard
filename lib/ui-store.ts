@@ -49,6 +49,8 @@ type UIState = Persisted & {
   deck: PanelState;
   /** A multiple-choice quiz on one deck (`id` is the deck). */
   quiz: PanelState;
+  /** Reviewing the cards that are due: one deck's (`id`), or every deck's (`id` null). */
+  review: PanelState;
 
   openEditor: (options?: { id?: string | null; date?: string | null }) => void;
   closeEditor: () => void;
@@ -62,6 +64,8 @@ type UIState = Persisted & {
   closeDeck: () => void;
   openQuiz: (id: string) => void;
   closeQuiz: () => void;
+  openReview: (id?: string | null) => void;
+  closeReview: () => void;
   /** Shows the assistant: docked on a wide screen, as a drawer otherwise. */
   showAssistant: () => void;
 
@@ -103,6 +107,7 @@ export const useUI = create<UIState>()((set) => ({
   notes: { open: false, nonce: 0, topic: null, assignmentId: null },
   deck: { open: false, nonce: 0, id: null },
   quiz: { open: false, nonce: 0, id: null },
+  review: { open: false, nonce: 0, id: null },
 
   openEditor: (options) =>
     set((s) => ({
@@ -126,6 +131,9 @@ export const useUI = create<UIState>()((set) => ({
   closeDeck: () => set((s) => ({ deck: { ...s.deck, open: false } })),
   openQuiz: (id) => set((s) => ({ quiz: { open: true, nonce: s.quiz.nonce + 1, id }, deck: { ...s.deck, open: false }, drawer: "none", paletteOpen: false })),
   closeQuiz: () => set((s) => ({ quiz: { ...s.quiz, open: false } })),
+  openReview: (id) =>
+    set((s) => ({ review: { open: true, nonce: s.review.nonce + 1, id: id ?? null }, deck: { ...s.deck, open: false }, drawer: "none", paletteOpen: false })),
+  closeReview: () => set((s) => ({ review: { ...s.review, open: false } })),
   showAssistant: () => set(() => (atLeast(BREAKPOINT.xl) ? { asstOpen: true, paletteOpen: false } : { drawer: "assistant", paletteOpen: false })),
 
   // The same control docks or undocks the panel on a wide screen and opens it

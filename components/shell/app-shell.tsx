@@ -19,6 +19,7 @@ import { TabBar } from "@/components/shell/tab-bar";
 import { DeckPanel } from "@/components/study/deck-panel";
 import { NotesDialog } from "@/components/study/notes-dialog";
 import { QuizSession } from "@/components/study/quiz-session";
+import { ReviewSession } from "@/components/study/review-session";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { viewForPath } from "@/lib/nav";
 import { ASST, BREAKPOINT, SIDE } from "@/lib/ui-constants";
@@ -169,6 +170,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <NotesDialog />
       <DeckPanel />
       <QuizSession />
+      <ReviewSession />
       <SetupGate />
     </div>
   );

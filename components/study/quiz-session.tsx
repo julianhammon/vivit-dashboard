@@ -5,7 +5,7 @@ import { Check, X } from "lucide-react";
 import { SheetHeader, primaryButton, quietButton, sheetClass } from "@/components/common/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cardText } from "@/components/study/parts";
-import { useCards, useDecks } from "@/lib/data/study";
+import { useAddQuizAttempt, useCards, useDecks } from "@/lib/data/study";
 import type { Deck, StudyCard } from "@/lib/data/types";
 import { buildQuiz, type QuizQuestion } from "@/lib/domain/quiz";
 import { useUI } from "@/lib/ui-store";
@@ -72,6 +72,15 @@ function Quiz({ deck, cards, onDone }: { deck: Deck; cards: StudyCard[]; onDone:
   const q = questions[index];
   const finished = questions.length > 0 && index >= questions.length;
   const correct = results.filter(Boolean).length;
+
+  // Each finished round's score is kept, once, for the deck's "last quiz".
+  const addAttempt = useAddQuizAttempt();
+  const savedRound = useRef(-1);
+  useEffect(() => {
+    if (!finished || savedRound.current === round) return;
+    savedRound.current = round;
+    addAttempt.mutate({ deckId: deck.id, correct, total: questions.length });
+  }, [finished, round, correct, questions.length, deck.id, addAttempt]);
 
   function pick(option: string) {
     if (!q || picked !== null) return;

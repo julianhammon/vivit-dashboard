@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
+import { ListChecks, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { FieldLabel, inputClass } from "@/components/common/field";
-import { SheetHeader, primaryButton, quietButton, sheetClass } from "@/components/common/sheet";
+import { MasteryBar, SheetHeader, primaryButton, quietButton, sheetClass } from "@/components/common/sheet";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { CourseCode, Problem, cardText } from "@/components/study/parts";
 import { count, quizzable } from "@/components/study/summary";
@@ -14,6 +14,7 @@ import type { Assignment, Course, Deck, StudyCard } from "@/lib/data/types";
 import { formatShortDate } from "@/lib/dates";
 import { isTest } from "@/lib/domain/calendar";
 import { fromISODate } from "@/lib/domain/local-date";
+import { isDue, mastery, percent } from "@/lib/domain/srs";
 import { useUI } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
 
@@ -84,6 +85,10 @@ function DeckBody({
 }) {
   const removeDeck = useRemoveDeck();
   const openQuiz = useUI((s) => s.openQuiz);
+  const openReview = useUI((s) => s.openReview);
+  const now = new Date();
+  const due = cards.filter((c) => isDue(c, now)).length;
+  const known = mastery(cards, now);
   const [renaming, setRenaming] = useState(false);
   const [adding, setAdding] = useState(false);
   const course = deck.course_id ? courses.find((c) => c.id === deck.course_id) : undefined;
@@ -112,8 +117,23 @@ function DeckBody({
           </p>
         )}
 
+        {cards.length > 0 && (
+          <div className="mt-3 flex items-center gap-2" data-mastery={percent(known)}>
+            <MasteryBar value={known} className="flex-1" />
+            <span className="shrink-0 text-[12px] text-ink-2 tabular pointer-coarse:text-[13px]">
+              {percent(known)} known{due > 0 ? ` · ${due} due` : ""}
+            </span>
+          </div>
+        )}
+
         <div className="mt-4 flex gap-2">
-          <button type="button" disabled={!canQuiz} onClick={() => openQuiz(deck.id)} className={cn(primaryButton, "flex-1")}>
+          {due > 0 && (
+            <button type="button" onClick={() => openReview(deck.id)} className={cn(primaryButton, "flex-1")}>
+              <RotateCcw className="size-4" strokeWidth={1.9} />
+              Review {due}
+            </button>
+          )}
+          <button type="button" disabled={!canQuiz} onClick={() => openQuiz(deck.id)} className={cn(due > 0 ? quietButton : primaryButton, "flex-1")}>
             <ListChecks className="size-4" strokeWidth={1.9} />
             Quiz
           </button>

@@ -14,11 +14,14 @@ export function AssignmentRow({
   course,
   now,
   showDue = true,
+  reason,
 }: {
   item: Assignment;
   course: Course | undefined;
   now: Date | null;
   showDue?: boolean;
+  /** Why it needs attention, in words, shown in gold after its details: "40% known". */
+  reason?: string;
 }) {
   const toggleDone = useToggleDone();
   const openEditor = useUI((s) => s.openEditor);
@@ -45,7 +48,7 @@ export function AssignmentRow({
           <span className={cn("block truncate text-[13.5px] pointer-coarse:text-[15px]", done && "text-ink-3 line-through")}>
             {item.title}
           </span>
-          {(course || meta) && (
+          {(course || meta || reason) && (
             <span className="mt-0.5 flex items-center gap-[7px] text-[11.5px] text-ink-3 pointer-coarse:text-[12.5px]">
               {course && (
                 <span className="shrink-0 rounded-[3px] border border-line-strong px-1 py-0.5 text-[9px] leading-none font-semibold tracking-[0.09em]">
@@ -53,6 +56,12 @@ export function AssignmentRow({
                 </span>
               )}
               <span className="truncate">{meta}</span>
+              {reason && (
+                <span className="shrink-0 font-medium text-gold" data-reason>
+                  {meta ? "· " : ""}
+                  {reason}
+                </span>
+              )}
             </span>
           )}
         </span>

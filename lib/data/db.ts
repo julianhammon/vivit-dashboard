@@ -4,7 +4,8 @@ import { useSyncExternalStore } from "react";
 import Dexie, { type EntityTable, type Table } from "dexie";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toast } from "sonner";
-import type { Assignment, Course, Deck, Goal, GoalStep, Habit, HabitCheck, Profile, Sourced, Stamped, StudyCard } from "@/lib/data/types";
+import type { Assignment, CardReview, Course, Deck, FocusSession, Goal, GoalStep, Habit, HabitCheck, Profile, QuizAttempt, Sourced, Stamped, StudyCard } from "@/lib/data/types";
+import { newMemory } from "@/lib/domain/memory";
 
 // The browser's own database (IndexedDB, through Dexie). Everything a student
 // adds is kept here, on this device, and nowhere else: no account, no server.
@@ -21,6 +22,9 @@ export const db = new Dexie("vivit") as Dexie & {
   goal_steps: EntityTable<GoalStep, "id">;
   decks: EntityTable<Deck, "id">;
   cards: EntityTable<StudyCard, "id">;
+  card_reviews: EntityTable<CardReview, "id">;
+  focus_sessions: EntityTable<FocusSession, "id">;
+  quiz_attempts: EntityTable<QuizAttempt, "id">;
 };
 
 // Indexes only; every field is stored. Records are few, so filtering happens in memory.
@@ -44,6 +48,23 @@ db.version(3).stores({
   decks: "id, position",
   cards: "id, deck_id, position",
 });
+
+// Milestone 6: spaced repetition, focus sessions and quiz scores. Cards made
+// before it start as new, due straight away.
+db.version(4)
+  .stores({
+    card_reviews: "id, card_id, reviewed_at",
+    focus_sessions: "id, started_at",
+    quiz_attempts: "id, deck_id",
+  })
+  .upgrade((tx) =>
+    tx
+      .table("cards")
+      .toCollection()
+      .modify((card: StudyCard) => {
+        if (card.state === undefined) Object.assign(card, newMemory(card.created_at));
+      }),
+  );
 
 export type Result<T> = { data: T | undefined; isPending: boolean; isError: boolean };
 

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { ActionButton } from "@/components/common/action-button";
 import { FieldLabel, TextInput, inputClass } from "@/components/common/field";
 import { ViewFrame } from "@/components/common/view-frame";
-import { APP_VERSION } from "@/lib/app";
+import { APP_MILESTONE, APP_VERSION } from "@/lib/app";
 import { useAddCourses, useCourses, useRemoveCourse, useUpdateCourse } from "@/lib/data/courses";
 import { useProfile, useUpdateProfile } from "@/lib/data/profile";
 import type { Course, Profile } from "@/lib/data/types";
@@ -83,8 +83,13 @@ export function SettingsView() {
         </Section>
 
         <Section title="Your data">
-          <Row label="Where it is">Saved on this device only, in this browser. Nothing you add leaves it, and VIVIT works with no connection.</Row>
-          <Row label="Version">{APP_VERSION} · Milestone 2, homework</Row>
+          <Row label="Where it is">
+            Saved on this device only, in this browser, and VIVIT works with no connection. When you ask the AI assistant or make flashcards from notes,
+            your question and the schoolwork it needs go to Claude, by Anthropic, to answer it. Nothing you write is kept on a server.
+          </Row>
+          <Row label="Version">
+            {APP_VERSION} · {APP_MILESTONE}
+          </Row>
         </Section>
       </div>
     </ViewFrame>

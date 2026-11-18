@@ -4,6 +4,7 @@ import type { Snapshot } from "@/lib/assistant/protocol";
 import { db } from "@/lib/data/db";
 import { describeDays, isDue, streak } from "@/lib/domain/habits";
 import { goalProgress, pace } from "@/lib/domain/goals";
+import { isDue as isCardDue, mastery } from "@/lib/domain/srs";
 import { toISODate } from "@/lib/domain/local-date";
 import { startOfDay } from "@/lib/dates";
 
@@ -43,8 +44,11 @@ export async function buildSnapshot(now: Date): Promise<Snapshot> {
     doneByHabit.get(c.habit_id)!.add(c.checked_on);
   }
 
-  const cardsByDeck = new Map<string, number>();
-  for (const c of cards) cardsByDeck.set(c.deck_id, (cardsByDeck.get(c.deck_id) ?? 0) + 1);
+  const cardsByDeck = new Map<string, typeof cards>();
+  for (const c of cards) {
+    if (!cardsByDeck.has(c.deck_id)) cardsByDeck.set(c.deck_id, []);
+    cardsByDeck.get(c.deck_id)!.push(c);
+  }
 
   return {
     courses: courses.sort((a, b) => a.position - b.position).slice(0, 30).map((c) => ({ name: c.name.slice(0, 80), code: c.code.slice(0, 12) })),
@@ -76,6 +80,17 @@ export async function buildSnapshot(now: Date): Promise<Snapshot> {
           : `${progress.current ?? "?"} of ${g.target_value ?? "?"}${g.unit ? ` ${g.unit}` : ""}`;
       return { title: g.title.slice(0, 120), progress: line.slice(0, 80), deadline: g.deadline, pace: g.deadline ? pace(g, progress.fraction, todayKey) : null };
     }),
-    decks: decks.slice(0, 60).map((d) => ({ id: d.id, title: d.title.slice(0, 80), cards: cardsByDeck.get(d.id) ?? 0, assignment_id: d.assignment_id })),
+    decks: decks.slice(0, 60).map((d) => {
+      const own = cardsByDeck.get(d.id) ?? [];
+      const known = mastery(own, now);
+      return {
+        id: d.id,
+        title: d.title.slice(0, 80),
+        cards: own.length,
+        due: own.filter((c) => isCardDue(c, now)).length,
+        known: known === null ? null : Math.round(known * 100) / 100,
+        assignment_id: d.assignment_id,
+      };
+    }),
   };
 }

@@ -85,6 +85,10 @@ export const Snapshot = z.object({
         id: z.string().max(64),
         title: z.string().max(80),
         cards: z.number().int(),
+        /** Cards due for review now. */
+        due: z.number().int().min(0),
+        /** Average chance of recall across its cards, 0 to 1; null with no cards. */
+        known: z.number().min(0).max(1).nullable(),
         /** The test it is for. */
         assignment_id: z.string().max(64).nullable(),
       }),
@@ -168,6 +172,8 @@ export type Proposal = z.infer<typeof Proposal>;
 /** Something to open in the app, offered as a button under the reply. */
 export type OpenTarget =
   | { kind: "quiz"; deck_id: string; title: string }
+  /** Reviewing the cards that are due: one deck's, or every deck's (deck_id null). */
+  | { kind: "review"; deck_id: string | null; title: string | null; due: number }
   | { kind: "notes"; topic: string | null; assignment_id: string | null };
 
 /** One line of the streamed reply. The route sends these as newline-separated JSON. */
