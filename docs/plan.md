@@ -204,7 +204,7 @@ type GoalStep = {
 } & Sourced & Stamped;
 ```
 
-Milestone 5 added flashcard decks and their cards. Spaced repetition adds each card's schedule in Milestone 6.
+Milestone 5 added flashcard decks and their cards. Milestone 6 added each card's spaced-repetition memory, the reviews that move it, focus sessions and quiz scores.
 
 ```ts
 type Deck = {
@@ -222,6 +222,48 @@ type StudyCard = {
   back: string;                // the answer
   distractors: string[];       // three wrong answers, for multiple-choice quizzes
   position: number;
+} & MemoryState & Sourced & Stamped;
+
+// FSRS's memory of a card (ts-fsrs field names): when it is due, and how well it is held.
+type MemoryState = {
+  due: string;
+  stability: number;
+  difficulty: number;
+  elapsed_days: number;
+  scheduled_days: number;
+  learning_steps: number;
+  reps: number;
+  lapses: number;
+  state: 0 | 1 | 2 | 3;        // new, learning, review, relearning
+  last_review: string | null;
+};
+
+type CardReview = {            // one answer, with the memory before it, so it can be taken back
+  id: string;
+  card_id: string;
+  deck_id: string;
+  rating: 1 | 2 | 3 | 4;       // Again, Hard, Good, Easy
+  reviewed_at: string;
+  before: MemoryState;
+} & Sourced & Stamped;
+
+type FocusSession = {          // time is worked out from started_at and minutes, never counted on the device
+  id: string;
+  kind: "focus" | "break";
+  started_at: string;
+  minutes: number;
+  stopped_at: string | null;
+  label: string | null;
+  assignment_id: string | null;
+  deck_id: string | null;
+} & Sourced & Stamped;
+
+type QuizAttempt = {
+  id: string;
+  deck_id: string;
+  correct: number;
+  total: number;
+  taken_at: string;
 } & Sourced & Stamped;
 ```
 
@@ -233,11 +275,11 @@ The centre of the dashboard, and deliberately not an AI feature. It is a pure fu
 |---|---|
 | Overdue | Due before now and not done. Oldest first. |
 | Today | Due today and not done. Earliest first. |
-| At risk | Due soon, and the remaining estimate does not fit the days left. Or a test within 7 days with too few study sessions logged. |
+| At risk | A test or quiz in the next 7 days whose flashcards are under 60% known, or with nothing studied for it yet (Milestone 6). The homework half, an estimate that does not fit the days left, waits for a setting for how much time a student has each day. |
 | Coming up | Due in the next 7 days. |
 | Life | A habit due today and not done yet, with a streak of two days or more that breaks if today is missed. Longest streak first. (Milestone 4) |
 
-Every item carries a reason in words ("Overdue 1 day", "Test in 3 days, 2 of 5 sessions"). The assistant builds on these results. It does not replace them.
+Every item carries a reason in words ("Overdue 1 day", "40% known", "not studied yet"). The assistant builds on these results. It does not replace them.
 
 ### AI
 
@@ -344,6 +386,14 @@ Milestones 1 to 4 are the dashboard the brief asks for. Milestones 5 and 6 are t
 - Flashcards from typed notes or a photo of a page are checked by the student before they are kept, and a deck can be quizzed on the device with no AI call.
 - The access code, the daily limits and the monthly cap are enforced on the server, and the flashcard check passes on the fixed passages.
 - Browser tests cover the panel and the study screens with the AI's answers stood in for, at phone and laptop size.
+
+**Milestone 6**
+- Flashcards are reviewed with spaced repetition (FSRS): Again, Hard, Good or Easy, each saying when the card comes back, and the last answer can be taken back.
+- Study, the deck panel and Today say how many cards are due, and each deck and test shows how well it is known (the average chance of recall).
+- A focus timer of 15, 25 or 50 minutes runs from Study or the assistant's suggested order, shows on every page, stays right through a reload or a locked phone, and offers a 5-minute break when time is up.
+- Needs attention flags a test in the next week that is under 60% known, or not studied at all, with the reason.
+- Quiz scores are kept on each deck.
+- Browser tests cover reviewing, mastery, tests at risk and the timer (with a stand-in clock), at phone and laptop size.
 
 ## 5. How progress is recorded
 
