@@ -48,3 +48,6 @@ next-env.d.ts
 
 # Claude Code worktrees
 /.claude/worktrees/
+
+# The flashcard check's fetched passages (only references are kept in the repo)
+/eval/cards/.cache/
