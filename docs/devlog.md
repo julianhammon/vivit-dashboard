@@ -375,3 +375,58 @@ Today with a test at risk: [overview](screenshots/m6-today-overview.png). A revi
 ### Next
 
 Milestone 7, Level Up: workouts, sleep, habit history, savings and project goals, with charts only the student sees.
+
+---
+
+## 2026-11-18 · Milestone 7: Level Up
+
+**Goal for the session:** Level Up as the plan describes it: workouts, sleep, habit history, savings and project goals, with charts only the student sees.
+
+### What was done
+
+- **Level Up.** A page of its own, worked out on the device from the student's own logs, and it says so: private to you, on this device. The week at a glance (sleep, workouts, habits done, money saved), then a chart for each.
+- **Sleep.** Logged in a few taps: the night (named by the day it began), bedtime, wake-up and, if wanted, how it was. Counted across midnight, with mistyped times caught before saving. The chart shows the last 14 nights against a dashed 8-hour line, with a gap where a night was not logged.
+- **Workouts.** Brought over from the personal app: routines, sets ticked off with last time's numbers beside them, a rest timer between sets, records (heaviest yet, best estimated max, most reps) and bests. Weights show in pounds, or kilograms from Settings. On Level Up, a chart of workouts each week for 8 weeks.
+- **Habit history.** Every habit day by day for 26 weeks, all together (how many of the day's habits were done) or one at a time. Today stays open rather than counting as missed.
+- **Savings and projects.** A goal can now be money saved (+$10, or any amount) or a lift, which follows the heaviest set in the workouts. Each change to a goal's value is kept, so a savings goal is charted over time against its target. Projects (goals in steps) show the next step.
+- **Charts.** Drawn by hand in SVG: one gold series, thin bars with rounded tops, a faint grid, text in the text colours, a tooltip on every mark by pointer, tap or arrow keys, and a table of the same numbers for screen readers.
+- **The palette** gains Log sleep, Start a workout, New workout routine and Add a savings goal.
+- Pull request [#13](https://github.com/julianhammon/vivit-dashboard/pull/13), release v0.7.0.
+
+![Level Up on a laptop, a tablet and a phone](screenshots/m7-level-up-overview.png)
+
+Workouts: [overview](screenshots/m7-workouts-overview.png). Habit history and savings on a phone: [screenshot](screenshots/m7-history-phone.png).
+
+### Decisions, and why
+
+| Decision | Why |
+|---|---|
+| No body weight, calories or protein | The plan's Level Up is workouts, sleep, habit history, savings and projects. Weigh-ins and food logs are not in it, and are a sensitive thing to ask of students. Body weight stays in the goal rules from the personal app but is not offered. |
+| Charts drawn by hand, with no chart library | Four small charts. A library would add weight on a phone for little, and hand-drawn SVG uses the app's own colours exactly. |
+| A goal's history kept as entries, with the old value first | A chart needs each value over time, not just the latest. For a goal set before this version, its value at its last save is a true place to start. |
+| Today left open in the habit history | A habit not done yet today is not a miss. The streaks already work this way. |
+| A savings chart once there are two days of updates | With one day it would be a single dot; until then it shows the bar. |
+| Weights kept in kilograms, shown in pounds unless Settings says otherwise | One unit for records and bests; the display follows the student. |
+| The workout screens brought over, not rewritten | They were finished and tested in the personal app. The school's version keeps them in the browser database and leaves out XP until Milestone 8. |
+
+### What was learned
+
+- The browser tests found two workouts started in the same second could swap places: start times were cut to the second, and ties went by random ids, so the second workout's record was missed. Starts keep their milliseconds now, and ties go by when each workout was made.
+- A table for screen readers pushed the phone layout 21px wide: a table ignores the 1px clipping that hides other elements. Wrapping it in a clipped box fixed it, and the screenshot script now reports any column wider than the screen.
+- The desktop app's browser cropped its screenshots on this display, so the visual checks used the project's own screenshot script at exact phone and laptop sizes.
+- The PC had under 1 GB of memory free, so builds ran slowly. The development server was stopped before each production build.
+
+### Checked
+
+| Check | Result |
+|---|---|
+| Type check, lint | Pass |
+| Unit tests | 149 passing; 27 new |
+| Browser tests, local production build | 90 passing at phone and laptop size, 2 skipped (the palette shortcut on a phone); 13 new. The first full run caught the workouts started in the same second. |
+| Browser tests, against the live site | 90 passing, 2 skipped |
+| Installs and works offline, on the live site | 9 checks pass; 11 views saved for offline use, Workouts among them |
+| Screenshots | Nothing wider than the screen at phone, phone sideways, tablet or laptop size |
+
+### Next
+
+Milestone 8, Campus XP, personal: XP, levels and badges worked out from the student's own activity, and weekly challenges. No grades involved.
