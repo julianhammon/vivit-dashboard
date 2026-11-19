@@ -3,7 +3,7 @@
 import { db, now, saver, useLive } from "@/lib/data/db";
 import type { Profile } from "@/lib/data/types";
 
-export type ProfilePatch = Partial<Pick<Profile, "display_name" | "school" | "timezone" | "onboarded_at">>;
+export type ProfilePatch = Partial<Pick<Profile, "display_name" | "school" | "timezone" | "onboarded_at" | "weight_unit">>;
 
 const BLANK = (): Profile => ({ id: "me", display_name: null, school: null, timezone: null, onboarded_at: null, created_at: now(), updated_at: now() });
 

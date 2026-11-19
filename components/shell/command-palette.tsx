@@ -34,6 +34,9 @@ export function CommandPalette() {
   const showAssistant = useUI((s) => s.showAssistant);
   const openNotes = useUI((s) => s.openNotes);
   const openReview = useUI((s) => s.openReview);
+  const openSleep = useUI((s) => s.openSleep);
+  const openWorkout = useUI((s) => s.openWorkout);
+  const openRoutine = useUI((s) => s.openRoutine);
   const focus = useStartFocus();
   const startFocus = (minutes: number) =>
     focus.mutate(
@@ -69,6 +72,9 @@ export function CommandPalette() {
         openNotes,
         openReview: () => openReview(null),
         startFocus,
+        openSleep: () => openSleep(null),
+        openWorkout: () => openWorkout(null),
+        openRoutine: () => openRoutine(),
       },
     });
   }

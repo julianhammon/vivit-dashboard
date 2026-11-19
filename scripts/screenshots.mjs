@@ -15,6 +15,9 @@
 // button that opens a dialog or starts a timer.
 // --chat shows the assistant with a sample conversation (no AI is called),
 // opening it as a drawer on screens too narrow to dock it.
+// --scroll=<css selector> scrolls that element to the top of the screen first.
+// --only=phone,desktop takes just those sizes (no overview unless all three are there).
+// --out=<folder> writes somewhere other than docs/screenshots, for a quick look.
 //
 // Output goes to docs/screenshots/<prefix>-{phone,phone-landscape,tablet,desktop,overview}.png.
 // Each shot also prints the size of the ribbon and the tabs it found, which
@@ -35,7 +38,9 @@ const pagePath = process.argv.find((a) => a.startsWith("--path="))?.slice("--pat
 const week = process.argv.includes("--week");
 const chat = process.argv.includes("--chat");
 const click = process.argv.find((a) => a.startsWith("--click="))?.slice("--click=".length) ?? null;
-const outDir = "docs/screenshots";
+const scrollTo = process.argv.find((a) => a.startsWith("--scroll="))?.slice("--scroll=".length) ?? null;
+const only = process.argv.find((a) => a.startsWith("--only="))?.slice("--only=".length).split(",") ?? null;
+const outDir = process.argv.find((a) => a.startsWith("--out="))?.slice("--out=".length) ?? "docs/screenshots";
 
 const SHOTS = [
   { name: "phone", width: 393, height: 852, scale: 2, touch: true },
@@ -121,7 +126,7 @@ try {
   await waitForBrowser();
   await mkdir(outDir, { recursive: true });
 
-  for (const shot of SHOTS) {
+  for (const shot of SHOTS.filter((s) => !only || only.includes(s.name))) {
     const target = await (await fetch(`${endpoint}/json/new?about:blank`, { method: "PUT" })).json();
     const page = await connect(target.webSocketDebuggerUrl);
 
@@ -161,6 +166,10 @@ try {
       await page.send("Runtime.evaluate", { expression: `document.querySelector(${JSON.stringify(click)})?.click()` });
       await sleep(1500);
     }
+    if (scrollTo) {
+      await page.send("Runtime.evaluate", { expression: `document.querySelector(${JSON.stringify(scrollTo)})?.scrollIntoView({ block: "start" })` });
+      await sleep(800);
+    }
     if (chat && shot.width < 1280) {
       // Docked from 1280 px; narrower screens open it as a drawer from the tab bar or the ribbon.
       await page.send("Runtime.evaluate", {
@@ -175,7 +184,7 @@ try {
     }
 
     const measured = await page.send("Runtime.evaluate", {
-      expression: `JSON.stringify({ touch: matchMedia("(pointer: coarse)").matches, ribbon: document.querySelector("nav[aria-label=Hubs]")?.getBoundingClientRect().width, tabs: document.querySelector("[role=tablist]")?.parentElement.getBoundingClientRect().height, overflow: document.documentElement.scrollWidth > innerWidth })`,
+      expression: `JSON.stringify({ touch: matchMedia("(pointer: coarse)").matches, ribbon: document.querySelector("nav[aria-label=Hubs]")?.getBoundingClientRect().width, tabs: document.querySelector("[role=tablist]")?.parentElement.getBoundingClientRect().height, overflow: document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll(".scroll-y")].some((e) => e.scrollWidth > e.clientWidth + 1) })`,
       returnByValue: true,
     });
     console.log(shot.name, measured.result.value);
@@ -190,6 +199,14 @@ try {
   }
 
   // One image with all three, scaled to a common height.
+  if (!only || ["desktop", "tablet", "phone"].every((n) => only.includes(n))) await overviewImage();
+} finally {
+  child.kill();
+  await sleep(300);
+  await rm(profile, { recursive: true, force: true }).catch(() => {});
+}
+
+async function overviewImage() {
   const height = 900;
   const gap = 48;
   const pieces = [];
@@ -210,8 +227,4 @@ try {
     .png()
     .toFile(overview);
   console.log("wrote", overview);
-} finally {
-  child.kill();
-  await sleep(300);
-  await rm(profile, { recursive: true, force: true }).catch(() => {});
 }

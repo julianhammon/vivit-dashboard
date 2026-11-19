@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Flag, Plus } from "lucide-react";
 import { ActionButton } from "@/components/common/action-button";
 import { Card, Skeleton } from "@/components/common/card";
@@ -46,8 +47,8 @@ export function GoalsSection() {
             <Card title="Set a goal" className="mt-3">
               <div className="px-3.5 py-3 text-[13.5px] leading-relaxed text-ink-2 pointer-coarse:text-[14.5px]">
                 <p>
-                  A goal can be a number you keep up to date (“read 20 books this year”) or a list of steps to tick off (“apply to 5 colleges”), with a
-                  deadline if you like. VIVIT says whether you are on track.
+                  A goal can be a number you keep up to date (“read 20 books this year”), money you are saving, a list of steps to tick off (“apply to 5
+                  colleges”), or a lift to reach, with a deadline if you like. VIVIT says whether you are on track.
                 </p>
                 <button
                   type="button"
@@ -111,8 +112,17 @@ function GoalCard({ s, onOpen }: { s: GoalStats; onOpen: () => void }) {
         </div>
       </div>
       <div className="px-3.5 pt-2.5 pb-3">
-        {g.measure === "number" && <NumberUpdate s={s} />}
+        {(g.measure === "number" || g.measure === "money") && <NumberUpdate s={s} />}
         {g.measure === "steps" && <StepList s={s} />}
+        {g.measure === "lift" && (
+          <p className="text-[12.5px] leading-relaxed text-ink-3 pointer-coarse:text-[13.5px]">
+            Goes up when you lift heavier in a{" "}
+            <Link href="/workouts" className="text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink">
+              workout
+            </Link>
+            .
+          </p>
+        )}
         {g.note && <p className="mt-2 text-[12.5px] leading-relaxed text-ink-2">{g.note}</p>}
       </div>
     </section>

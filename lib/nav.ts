@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   BookOpen,
   CalendarDays,
+  Dumbbell,
   House,
   SlidersHorizontal,
   SquareCheckBig,
@@ -24,6 +25,7 @@ export type ViewId =
   | "habits"
   | "study"
   | "level-up"
+  | "workouts"
   | "xp"
   | "social"
   | "settings";
@@ -100,7 +102,15 @@ export const VIEWS: View[] = [
     href: "/level-up",
     hub: "level-up",
     icon: TrendingUp,
-    summary: "Calories, protein, weight, workouts and sleep.",
+    summary: "Sleep, workouts, habit history and savings, in charts only you see.",
+  },
+  {
+    id: "workouts",
+    title: "Workouts",
+    href: "/workouts",
+    hub: "level-up",
+    icon: Dumbbell,
+    summary: "Routines, sets and reps, rest between sets, and your best lifts.",
   },
   {
     id: "xp",

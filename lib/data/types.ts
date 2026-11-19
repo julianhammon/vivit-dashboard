@@ -31,6 +31,8 @@ export type Profile = {
   school: string | null;
   timezone: string | null;
   onboarded_at: string | null;
+  /** How weights lifted are shown; pounds when not set. */
+  weight_unit?: "lb" | "kg" | null;
   created_at: string;
   updated_at: string;
 };
@@ -87,11 +89,13 @@ export type HabitCheck = {
   Stamped;
 
 /**
- * What a goal is measured by. Body weight and a lift follow the weigh-ins and
- * workouts that arrive with Level Up (Milestone 7); until then a goal is a
- * number kept by hand or a list of steps.
+ * What a goal is measured by: a number kept by hand, a list of steps, money
+ * saved (Milestone 7, with each update kept for its chart), or a lift, which
+ * follows the student's workouts (Milestone 7). Body weight stays in the type
+ * from the personal app but is not offered: the school's plan has no
+ * weigh-ins.
  */
-export type GoalMeasure = "weight" | "lift" | "number" | "steps";
+export type GoalMeasure = "weight" | "lift" | "number" | "steps" | "money";
 
 export type Goal = {
   id: string;
@@ -195,5 +199,66 @@ export type QuizAttempt = {
   correct: number;
   total: number;
   taken_at: string;
+} & Sourced &
+  Stamped;
+
+/** One exercise in a routine, with the sets, reps and weight it usually takes. */
+export type RoutineExercise = { exercise: string; sets: number; reps: number | null; weight_kg: number | null };
+
+/** A saved workout plan, to start a workout from. */
+export type Routine = {
+  id: string;
+  name: string;
+  exercises: RoutineExercise[];
+  position: number;
+} & Sourced &
+  Stamped;
+
+/** A workout: going on while `ended_at` is empty. */
+export type Workout = {
+  id: string;
+  name: string | null;
+  started_at: string;
+  ended_at: string | null;
+  notes: string | null;
+  routine_id: string | null;
+} & Sourced &
+  Stamped;
+
+/** One set in a workout. Weights are kept in kilograms. */
+export type WorkoutSet = {
+  id: string;
+  workout_id: string;
+  exercise: string;
+  exercise_position: number;
+  set_number: number;
+  reps: number | null;
+  weight_kg: number | null;
+  duration_s: number | null;
+  distance_m: number | null;
+  done: boolean;
+} & Sourced &
+  Stamped;
+
+/** A night's sleep, logged the next morning. `night` is the date the night began. */
+export type SleepLog = {
+  id: string;
+  night: string;
+  /** "22:45" */
+  bed_at: string;
+  /** "06:50" */
+  wake_at: string;
+  minutes: number;
+  /** 1 (poor) to 5 (great), if given. */
+  quality: number | null;
+} & Sourced &
+  Stamped;
+
+/** A goal's value when it was updated, so progress can be charted. */
+export type GoalEntry = {
+  id: string;
+  goal_id: string;
+  value: number;
+  at: string;
 } & Sourced &
   Stamped;

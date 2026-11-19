@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { Loader2, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { ActionButton } from "@/components/common/action-button";
-import { FieldLabel, TextInput, inputClass } from "@/components/common/field";
+import { ChoiceChips, FieldLabel, TextInput, inputClass } from "@/components/common/field";
 import { ViewFrame } from "@/components/common/view-frame";
 import { APP_MILESTONE, APP_VERSION } from "@/lib/app";
 import { useAddCourses, useCourses, useRemoveCourse, useUpdateCourse } from "@/lib/data/courses";
@@ -12,6 +12,7 @@ import { useProfile, useUpdateProfile } from "@/lib/data/profile";
 import type { Course, Profile } from "@/lib/data/types";
 import { isIos, isStandalone, subscribeToDisplayMode } from "@/lib/device";
 import { courseCode, uniqueCode } from "@/lib/domain/course-code";
+import { DEFAULT_WEIGHT_UNIT, type WeightUnit } from "@/lib/domain/units";
 import { useUI } from "@/lib/ui-store";
 
 type InstallState = "unknown" | "installed" | "ios-browser" | "browser";
@@ -34,6 +35,8 @@ export function SettingsView() {
         {profile.data ? <ProfileSection key={profile.data.updated_at} profile={profile.data} /> : <Section title="You"><Row label="Loading">…</Row></Section>}
 
         <CoursesSection />
+
+        {profile.data && <WorkoutsSection profile={profile.data} />}
 
         <Section title="On your phone" badge={install === "installed" ? "Installed" : undefined}>
           {install === "installed" ? (
@@ -222,6 +225,25 @@ function CourseRow({ course }: { course: Course }) {
         <X className="size-4" strokeWidth={1.8} />
       </button>
     </li>
+  );
+}
+
+const UNITS: { value: WeightUnit; label: string }[] = [
+  { value: "lb", label: "Pounds" },
+  { value: "kg", label: "Kilograms" },
+];
+
+/** How weights lifted are shown. They are kept in kilograms, so switching changes nothing saved. */
+function WorkoutsSection({ profile }: { profile: Profile }) {
+  const update = useUpdateProfile();
+  const unit = profile.weight_unit ?? DEFAULT_WEIGHT_UNIT;
+  return (
+    <Section title="Workouts">
+      <Row label="Weights in">
+        <span className="mb-2 block">Shown on workouts, routines, bests and lift goals. Switching later changes nothing you have logged.</span>
+        <ChoiceChips label="Weights in" options={UNITS} value={unit} onChange={(v) => v && v !== unit && update.mutate({ weight_unit: v })} />
+      </Row>
+    </Section>
   );
 }
 

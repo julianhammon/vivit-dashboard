@@ -184,7 +184,7 @@ type HabitCheck = {            // a habit done on a day; taking the tick back ma
 type Goal = {
   id: string;
   title: string;               // "Read 12 books this year"
-  measure: "number" | "steps" | "weight" | "lift";  // weight and lift arrive with Level Up
+  measure: "number" | "money" | "steps" | "lift" | "weight";  // money and lift arrived with Level Up; body weight is not offered (no weigh-ins in this plan)
   exercise: string | null;
   unit: string | null;         // "books"
   start_value: number | null;
@@ -264,6 +264,52 @@ type QuizAttempt = {
   correct: number;
   total: number;
   taken_at: string;
+} & Sourced & Stamped;
+
+// Milestone 7, Level Up. Weights are kept in kilograms and shown in the student's unit (pounds unless Settings says kilograms).
+type Routine = {               // a workout to start again and again, like "Push day"
+  id: string;
+  name: string;
+  exercises: { exercise: string; sets: number; reps: number | null; weight_kg: number | null }[];
+  position: number;
+} & Sourced & Stamped;
+
+type Workout = {               // going on while ended_at is empty; one at a time
+  id: string;
+  name: string | null;
+  started_at: string;
+  ended_at: string | null;
+  notes: string | null;
+  routine_id: string | null;
+} & Sourced & Stamped;
+
+type WorkoutSet = {
+  id: string;
+  workout_id: string;
+  exercise: string;
+  exercise_position: number;
+  set_number: number;
+  reps: number | null;
+  weight_kg: number | null;
+  duration_s: number | null;
+  distance_m: number | null;
+  done: boolean;
+} & Sourced & Stamped;
+
+type SleepLog = {              // one a night, named by the day the night began
+  id: string;
+  night: string;               // "2026-11-17"
+  bed_at: string;              // "23:15"
+  wake_at: string;             // "07:05"
+  minutes: number;
+  quality: number | null;      // 1 poor to 5 great
+} & Sourced & Stamped;
+
+type GoalEntry = {             // a goal's value each time it changed, for its chart
+  id: string;
+  goal_id: string;
+  value: number;
+  at: string;
 } & Sourced & Stamped;
 ```
 
@@ -394,6 +440,15 @@ Milestones 1 to 4 are the dashboard the brief asks for. Milestones 5 and 6 are t
 - Needs attention flags a test in the next week that is under 60% known, or not studied at all, with the reason.
 - Quiz scores are kept on each deck.
 - Browser tests cover reviewing, mastery, tests at risk and the timer (with a stand-in clock), at phone and laptop size.
+
+**Milestone 7**
+- Level Up shows sleep, workouts, habit history, savings and projects, each with a chart worked out on the device, and says so: private to the student, on this device.
+- A night's sleep is logged in a few taps (bedtime, wake-up, how it was), across midnight, and can be changed or removed. The chart shows the last 14 nights against an 8-hour line, with nights not logged left as gaps.
+- Workouts: routines, sets ticked off with last time's numbers beside them, a rest timer, records, bests, and weights in pounds or kilograms. The chart counts workouts each week for 8 weeks.
+- Every habit's history shows day by day for 26 weeks, for all habits or one, with today left open rather than counted as missed.
+- A goal can be money saved or a lift. Each change to a goal's value is kept, so a savings goal is charted over time against its target; a lift goal follows the heaviest set in the workouts.
+- Every chart has a tooltip on each mark (pointer, tap or arrow keys) and a table of the same numbers for screen readers, and nothing is wider than a phone's screen.
+- Browser tests cover workouts, sleep, savings, habit history and the units, at phone and laptop size.
 
 ## 5. How progress is recorded
 
