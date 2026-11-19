@@ -73,6 +73,7 @@ The AI needs settings from Vercel: `vercel env pull .env.development.local` brin
 
 | File | What is in it |
 |---|---|
+| [HANDOFF.md](HANDOFF.md) | Start here when picking the project up: how it deploys, the services it uses, where it stands, the open decisions and what comes next. |
 | [docs/research.md](docs/research.md) | What was studied (Obsidian, GitHub, Hugging Face, MCP, privacy, the seal) and what we take from each. |
 | [docs/plan.md](docs/plan.md) | Design direction, architecture, data model, milestones and open questions. |
 | [docs/devlog.md](docs/devlog.md) | Dated log of each working session: what was done, what was decided and why. |
