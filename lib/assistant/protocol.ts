@@ -94,6 +94,21 @@ export const Snapshot = z.object({
       }),
     )
     .max(60),
+  /** Campus XP, worked out on the device: points for effort, never grades. Optional, so an app open since before it still gets answers. */
+  xp: z
+    .object({
+      level: z.number().int().min(1),
+      total_xp: z.number().int().min(0),
+      xp_to_next_level: z.number().int().min(0),
+      this_week_xp: z.number().int().min(0),
+      streak_days: z.number().int().min(0),
+      /** This week's three challenges: "Answer 100 flashcards", "45 / 100". */
+      challenges: z.array(z.object({ title: z.string().max(80), progress: z.string().max(40), done: z.boolean() })).max(3),
+      badges_earned: z.array(z.string().max(40)).max(40),
+      /** The badges closest to being earned. */
+      next_badges: z.array(z.object({ title: z.string().max(40), how: z.string().max(80), progress: z.string().max(40) })).max(3),
+    })
+    .optional(),
 });
 export type Snapshot = z.infer<typeof Snapshot>;
 
