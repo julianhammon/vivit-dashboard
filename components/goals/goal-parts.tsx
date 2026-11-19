@@ -10,7 +10,8 @@ import { now as stamp } from "@/lib/data/db";
 import type { GoalStep } from "@/lib/data/types";
 import { formatShortDate } from "@/lib/dates";
 import { fromISODate } from "@/lib/domain/local-date";
-import { PACE_TEXT, goalValue, type GoalData, type GoalStats } from "@/lib/goals/use-goals";
+import { goalValue } from "@/lib/domain/goals";
+import { PACE_TEXT, type GoalData, type GoalStats } from "@/lib/goals/use-goals";
 import { cn } from "@/lib/utils";
 
 /** Goals marked reached in this visit, across screens, so none is announced twice. */
@@ -39,7 +40,12 @@ export function useMarkReached(data: GoalData) {
 export function goalLine(s: GoalStats): string {
   const g = s.goal;
   if (g.measure === "steps") return `${s.progress.current ?? 0} of ${s.steps.length} ${s.steps.length === 1 ? "step" : "steps"} done`;
-  const target = goalValue(g, g.target_value);
+  const target = goalValue(g, g.target_value, s.unit);
+  if (g.measure === "money") return `${goalValue(g, s.progress.current ?? 0, s.unit)} of ${target} saved`;
+  if (g.measure === "lift") {
+    const lift = g.exercise ?? "Lift";
+    return s.progress.current === null ? `${lift}: none logged yet, aiming for ${target}` : `${lift}: best ${goalValue(g, s.progress.current, s.unit)} of ${target}`;
+  }
   const plain = s.progress.current === null ? "—" : (Math.round(s.progress.current * 100) / 100).toLocaleString("en-US");
   return `${plain} of ${target}`;
 }
@@ -68,29 +74,45 @@ export function GoalBar({ s, className }: { s: GoalStats; className?: string }) 
   return <MasteryBar value={s.progress.fraction} className={className} />;
 }
 
-/** "+1" and a box to set the number, for a goal kept up to date by hand. */
+/**
+ * For a goal kept up to date by hand: "+1" and a box to set the number, or
+ * for money, "+$10" and a box for an amount to add (a minus takes some out).
+ */
 export function NumberUpdate({ s }: { s: GoalStats }) {
   const update = useUpdateGoal();
   const [value, setValue] = useState("");
-  const current = s.goal.current_value ?? s.goal.start_value ?? 0;
+  const money = s.goal.measure === "money";
+  const current = Number(s.goal.current_value ?? s.goal.start_value ?? 0);
   const save = (n: number) => update.mutate({ goal: s.goal, patch: { current_value: Math.round(n * 100) / 100 } });
   return (
     <form
       className="flex items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault();
-        const n = Number(value.replace(/,/g, ""));
+        const n = Number(value.replace(/[$,]/g, ""));
         if (!value.trim() || !Number.isFinite(n) || Math.abs(n) > 1e9) return;
-        save(n);
+        save(money ? current + n : n);
         setValue("");
       }}
     >
-      <button type="button" onClick={() => save(current + 1)} className={cn(chipButton, "border-gold-line text-gold")} aria-label={`Add one to ${s.goal.title}`}>
-        +1
+      <button
+        type="button"
+        onClick={() => save(current + (money ? 10 : 1))}
+        className={cn(chipButton, "border-gold-line text-gold")}
+        aria-label={money ? `Add $10 to ${s.goal.title}` : `Add one to ${s.goal.title}`}
+      >
+        {money ? "+$10" : "+1"}
       </button>
-      <input aria-label={`New value for ${s.goal.title}`} inputMode="decimal" placeholder="New number" className={cn(inputClass, "h-8 w-28 pointer-coarse:h-10")} value={value} onChange={(e) => setValue(e.target.value)} />
+      <input
+        aria-label={money ? `Amount to add to ${s.goal.title}` : `New value for ${s.goal.title}`}
+        inputMode="decimal"
+        placeholder={money ? "Amount" : "New number"}
+        className={cn(inputClass, "h-8 w-28 pointer-coarse:h-10")}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
       <button type="submit" disabled={!value.trim()} className={cn(quietButton, "h-8 px-3 pointer-coarse:h-10")}>
-        Update
+        {money ? "Add" : "Update"}
       </button>
     </form>
   );

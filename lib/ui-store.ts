@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import type { GoalMeasure } from "@/lib/data/types";
 import { isViewId, type ViewId } from "@/lib/nav";
 import { ASST, BREAKPOINT, SIDE, UI_STORAGE_KEY, clamp } from "@/lib/ui-constants";
 
@@ -42,7 +43,8 @@ type UIState = Persisted & {
   paletteOpen: boolean;
   editor: EditorState;
   habit: PanelState;
-  goal: PanelState;
+  /** The goal editor; a new goal can start on a measure, like money for a savings goal. */
+  goal: PanelState & { measure: GoalMeasure | null };
   /** Flashcards from notes. */
   notes: NotesState;
   /** One deck's cards (`id` is the deck). */
@@ -56,7 +58,7 @@ type UIState = Persisted & {
   closeEditor: () => void;
   openHabit: (id?: string | null) => void;
   closeHabit: () => void;
-  openGoal: (id?: string | null) => void;
+  openGoal: (id?: string | null, options?: { measure?: GoalMeasure }) => void;
   closeGoal: () => void;
   openNotes: (options?: { topic?: string | null; assignmentId?: string | null }) => void;
   closeNotes: () => void;
@@ -103,7 +105,7 @@ export const useUI = create<UIState>()((set) => ({
   paletteOpen: false,
   editor: { open: false, id: null, date: null, nonce: 0 },
   habit: { open: false, nonce: 0, id: null },
-  goal: { open: false, nonce: 0, id: null },
+  goal: { open: false, nonce: 0, id: null, measure: null },
   notes: { open: false, nonce: 0, topic: null, assignmentId: null },
   deck: { open: false, nonce: 0, id: null },
   quiz: { open: false, nonce: 0, id: null },
@@ -118,7 +120,8 @@ export const useUI = create<UIState>()((set) => ({
   closeEditor: () => set((s) => ({ editor: { ...s.editor, open: false } })),
   openHabit: (id) => set((s) => ({ habit: { open: true, nonce: s.habit.nonce + 1, id: id ?? null }, drawer: "none", paletteOpen: false })),
   closeHabit: () => set((s) => ({ habit: { ...s.habit, open: false } })),
-  openGoal: (id) => set((s) => ({ goal: { open: true, nonce: s.goal.nonce + 1, id: id ?? null }, drawer: "none", paletteOpen: false })),
+  openGoal: (id, options) =>
+    set((s) => ({ goal: { open: true, nonce: s.goal.nonce + 1, id: id ?? null, measure: options?.measure ?? null }, drawer: "none", paletteOpen: false })),
   closeGoal: () => set((s) => ({ goal: { ...s.goal, open: false } })),
   openNotes: (options) =>
     set((s) => ({

@@ -3,15 +3,18 @@
 import type { Snapshot } from "@/lib/assistant/protocol";
 import { db } from "@/lib/data/db";
 import { describeDays, isDue, streak } from "@/lib/domain/habits";
-import { goalProgress, pace } from "@/lib/domain/goals";
+import { goalProgress, goalValue, pace } from "@/lib/domain/goals";
 import { isDue as isCardDue, mastery } from "@/lib/domain/srs";
 import { toISODate } from "@/lib/domain/local-date";
+import { DEFAULT_WEIGHT_UNIT } from "@/lib/domain/units";
+import { bestFor, recordBook } from "@/lib/domain/workouts";
 import { startOfDay } from "@/lib/dates";
 
 // The snapshot of the student's work that goes with each question, read fresh
 // from this device's database. It holds only what the assistant's tools can
 // look up: open homework and the last two weeks' finished work, course names,
 // habits, goals and decks. Not their name, their school, or anything older.
+// Workouts are read only to say how far a lift goal has got.
 
 const RECENT_DAYS = 14;
 const clip = (text: string | null, max: number) => (text ? text.slice(0, max) : null);
@@ -21,7 +24,7 @@ export async function buildSnapshot(now: Date): Promise<Snapshot> {
   const todayKey = toISODate(today);
   const since = new Date(now.getTime() - RECENT_DAYS * 86_400_000).toISOString();
 
-  const [courses, assignments, habits, checks, goals, steps, decks, cards] = await Promise.all([
+  const [courses, assignments, habits, checks, goals, steps, decks, cards, workouts, workoutSets, profile] = await Promise.all([
     db.courses.filter((c) => !c.deleted_at).toArray(),
     db.assignments.filter((a) => !a.deleted_at && (a.status !== "done" || (a.completed_at ?? "") >= since)).toArray(),
     db.habits.filter((h) => !h.deleted_at).toArray(),
@@ -30,7 +33,18 @@ export async function buildSnapshot(now: Date): Promise<Snapshot> {
     db.goal_steps.filter((s) => !s.deleted_at).toArray(),
     db.decks.filter((d) => !d.deleted_at).toArray(),
     db.cards.filter((c) => !c.deleted_at).toArray(),
+    db.workouts.filter((w) => !w.deleted_at).toArray(),
+    db.workout_sets.filter((s) => !s.deleted_at).toArray(),
+    db.profile.get("me"),
   ]);
+
+  const liveWorkouts = new Set(workouts.map((w) => w.id));
+  const bests = recordBook([], workouts, workoutSets.filter((s) => liveWorkouts.has(s.workout_id)), (iso) => toISODate(new Date(iso))).bests;
+  const unit = profile?.weight_unit ?? DEFAULT_WEIGHT_UNIT;
+  const liftKg = (exercise: string) => {
+    const best = bestFor(bests, exercise)?.best_weight_kg;
+    return best === null || best === undefined ? null : Number(best);
+  };
 
   const courseName = new Map(courses.map((c) => [c.id, c.name]));
   // Open work first, soonest due first; finished work after.
@@ -73,11 +87,11 @@ export async function buildSnapshot(now: Date): Promise<Snapshot> {
       }),
     goals: goals.slice(0, 30).map((g) => {
       const mine = steps.filter((s) => s.goal_id === g.id);
-      const progress = goalProgress(g, { weightKg: null, liftKg: () => null, steps: mine });
+      const progress = goalProgress(g, { weightKg: null, liftKg, steps: mine });
       const line =
         g.measure === "steps"
           ? `${mine.filter((s) => s.done_at).length} of ${mine.length} steps done`
-          : `${progress.current ?? "?"} of ${g.target_value ?? "?"}${g.unit ? ` ${g.unit}` : ""}`;
+          : `${goalValue(g, progress.current, unit)} of ${goalValue(g, g.target_value, unit)}${g.measure === "lift" && g.exercise ? `, ${g.exercise.slice(0, 40)}` : ""}`;
       return { title: g.title.slice(0, 120), progress: line.slice(0, 80), deadline: g.deadline, pace: g.deadline ? pace(g, progress.fraction, todayKey) : null };
     }),
     decks: decks.slice(0, 60).map((d) => {
