@@ -10,7 +10,7 @@ const PAGES = `vivit-pages-${VERSION}`;
 const STATIC = `vivit-static-${VERSION}`;
 const KEEP = [PAGES, STATIC];
 const STATIC_LIMIT = 400;
-const VIEWS = ["/", "/setup", "/homework", "/calendar", "/habits", "/study", "/level-up", "/xp", "/social", "/settings"];
+const VIEWS = ["/", "/setup", "/homework", "/calendar", "/habits", "/study", "/level-up", "/workouts", "/xp", "/social", "/settings"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
