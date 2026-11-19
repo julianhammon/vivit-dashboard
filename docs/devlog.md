@@ -430,3 +430,56 @@ Workouts: [overview](screenshots/m7-workouts-overview.png). Habit history and sa
 ### Next
 
 Milestone 8, Campus XP, personal: XP, levels and badges worked out from the student's own activity, and weekly challenges. No grades involved.
+
+---
+
+## 2026-11-19 · Milestone 8: Campus XP
+
+**Goal for the session:** Campus XP, personal, as the plan describes it: XP, levels and badges worked out from the student's own activity, and weekly challenges. No grades involved.
+
+### What was done
+
+- **Campus XP.** A page of its own: the level and the way to the next, XP this week and today, a day streak, this week's three challenges, XP each week for 8 weeks, XP by source, what was earned lately, every badge with the day it was earned, and how XP adds up. It says so: worked out on this device from your own work, and grades never count.
+- **Points for effort.** Finishing homework (20, or 30 by its due day), flashcard and quiz answers (2 each, right or wrong), focus (1 a minute), habits (10), workouts (40), a night's sleep logged (5), goal steps (25) and goals reached (200). A badge or a finished challenge adds 50. Level 2 is at 100 XP, and each level after takes 100 XP more than the one before.
+- **Weekly challenges.** Three each Monday, for homework, studying and the rest of life, picked from what the student did in the four weeks before and turning round from week to week. Each target is about their usual week. Someone just starting gets three anyone can do: focus for an hour, study on 3 days, log sleep on 3 nights.
+- **Twenty badges**, from the first assignment to a month of studying in a row, each showing how far it has got.
+- **News.** A badge, a challenge or a new level is announced the moment it happens, wherever the student is, at the top of the screen.
+- **Elsewhere.** Today has a Campus XP card with the level and the challenges; the status bar shows the level and the streak; the assistant can read the level, this week's challenges and the badges, and is told that XP is for effort and never to compare.
+- **Demo data** gains five weeks of finished homework, a Spanish deck studied most days, focus sessions and quizzes, so Campus XP has a history to show.
+- Pull request [#15](https://github.com/julianhammon/vivit-dashboard/pull/15), release v0.8.0.
+
+![Campus XP on a laptop, a tablet and a phone](screenshots/m8-xp-overview.png)
+
+On a phone: [Today's card](screenshots/m8-today-phone.png), [the badges](screenshots/m8-badges-phone.png).
+
+### Decisions, and why
+
+| Decision | Why |
+|---|---|
+| XP worked out, never stored | The plan expected XP events to be saved. Worked out from the records instead, XP can never disagree with them: taking work back takes its XP away with nothing extra to undo, and accounts later only have to carry the records across. Each badge and challenge is still dated, by walking the days in order. |
+| Effort, never results | Quiz answers count right or wrong, and nothing reads a grade or a score. Sleep logged earns XP; how long the student slept does not. |
+| Challenges from the student's own last four weeks | One fixed target is too hard for some students and too easy for others. About their usual week keeps each one in reach, and turning them round keeps them fresh. They come only from earlier weeks, so they cannot shift mid-week. |
+| Level badges counted in XP | "Level 3 of 5" read as 60% done when it was 350 of 1,000 XP. |
+| News as a quiet line at the top, not a toast | Arriving next to "Done: …", a toast would have covered its Undo, and toasts stay up while a pointer rests on them. The line lets every tap through, waits for toasts to go, is dropped if the work is taken back first, and is never said twice on a device. |
+| One read per table, shared | XP draws on almost every table, and the status bar, Today, the page and the news all show it at once. Each table is read once for all of them, and only when it changes. |
+
+### What was learned
+
+- React's lint rules reject a cache kept outside a component and set while drawing, and a state change made straight inside an effect. The shared XP report is kept by a plain function, and the news waiting to be shown by a small store outside React.
+- Next keeps a visited page alive in the background, so after tapping Today's XP card, Today's list of challenges was still in the page behind Campus XP. The browser test looks only at what is on screen.
+- The first full browser test run failed part-way with "network suspended" errors: the PC had begun to sleep. It was kept awake and the run repeated.
+
+### Checked
+
+| Check | Result |
+|---|---|
+| Type check, lint | Pass |
+| Unit tests | 176 passing; 27 new |
+| Browser tests, local production build | 98 passing at phone and laptop size, 2 skipped (the palette shortcut on a phone); 8 new, and the assistant test now checks that a question carries the XP summary. The first full run was cut short by the PC starting to sleep, and the second had one slow setup step under load; with the PC kept awake and two workers, the third passed clean. |
+| Browser tests, against the live site | 98 passing, 2 skipped |
+| Installs and works offline, on the live site | 9 checks pass; 11 views saved for offline use, Campus XP among them |
+| Screenshots | Nothing wider than the screen at phone, phone sideways, tablet or laptop size |
+
+### Next
+
+Milestones 1 to 8 are the personal dashboard in the plan, and they are done. Milestones 9 to 11 need the school: accounts and sync, then shared XP and Campus Social, then the school's own systems.
