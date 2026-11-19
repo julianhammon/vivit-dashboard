@@ -155,6 +155,55 @@ export function demoSeedScript() {
       card("d-alg", 2, "What is the vertex's x-coordinate for y = ax² + bx + c?", "-b / 2a", ["b / 2a", "-2a / b", "c / a"]),
       card("d-alg", 3, "Factor x² - 9.", "(x - 3)(x + 3)", ["(x - 3)²", "(x - 9)(x + 1)", "(x + 3)²"]),
     ];
+    // Campus XP needs history: five weeks of finished homework, mostly on time,
+    // a Spanish deck reviewed most days, focus sessions and a few quizzes.
+    // None of it touches the decks for the coming biology test and algebra quiz.
+    const pastTitles = [
+      ["c-alg", "Problem set 4.2"], ["c-eng", "Read The Crucible, Act I"], ["c-chm", "Worksheet 6: Stoichiometry"], ["c-his", "Reading: The Gilded Age"],
+      ["c-bio", "Lab: Yeast fermentation"], ["c-alg", "Problem set 4.1"], ["c-eng", "Journal: The Salem trials"], ["c-chm", "Lab report: Density"],
+      ["c-his", "Map work: Westward expansion"], ["c-bio", "Worksheet: Enzymes"], ["c-alg", "Problem set 3.6"], ["c-eng", "Vocabulary list 9"],
+      ["c-chm", "Worksheet 5: Moles and mass"], ["c-his", "Primary sources: Lincoln's letters"], ["c-bio", "Reading: Chapter 6"], ["c-alg", "Problem set 3.5"],
+      ["c-eng", "Essay outline: The American Dream"], ["c-chm", "Pre-lab: Titration"],
+    ];
+    [3, 5, 8, 9, 11, 12, 15, 16, 18, 19, 22, 23, 25, 26, 29, 30, 32, 33].forEach((back, i) => {
+      const [course_id, title] = pastTitles[i];
+      const late = i % 6 === 5;
+      const finished = new Date();
+      finished.setDate(finished.getDate() - back + (late ? 1 : 0));
+      finished.setHours(late ? 16 : 20, 30, 0, 0);
+      assignments.push({ ...item("p-" + i, course_id, title, "homework", -back, null, 30, true), completed_at: finished.toISOString(), created_at: daysAgo(back + 4) });
+    });
+    const verbs = [
+      ["to be (lasting)", "ser"], ["to be (for now)", "estar"], ["to have", "tener"], ["to go", "ir"], ["to make or do", "hacer"],
+      ["to be able to", "poder"], ["to say", "decir"], ["to see", "ver"], ["to give", "dar"], ["to know a fact", "saber"],
+    ];
+    decks.push(deck("d-spa", "Spanish verbs", null, null, 2));
+    const learned = { due: daysAgo(-3), stability: 12, difficulty: 4.5, elapsed_days: 0, scheduled_days: 5, learning_steps: 0, reps: 6, lapses: 0, state: 2, last_review: daysAgo(1) };
+    verbs.forEach(([english, spanish], position) => {
+      const others = verbs.filter((v) => v[1] !== spanish).slice(position % 4, position % 4 + 3).map((v) => v[1]);
+      cards.push({ id: "d-spa-" + position, deck_id: "d-spa", front: "Spanish for " + english + "?", back: spanish, distractors: others, position, ...learned, ...stamp });
+    });
+    const reviews = [];
+    [[1, 18], [2, 24], [4, 20], [6, 30], [8, 22], [9, 26], [11, 18], [13, 28], [15, 20], [16, 24], [18, 16], [20, 30], [22, 22], [23, 20], [25, 18], [27, 26], [29, 20]].forEach(([back, count]) => {
+      for (let n = 0; n < count; n += 1) {
+        const at = new Date();
+        at.setDate(at.getDate() - back);
+        at.setHours(19, 0, n * 20, 0);
+        reviews.push({ id: "rv-" + back + "-" + n, card_id: "d-spa-" + (n % 10), deck_id: "d-spa", rating: n % 7 === 0 ? 2 : 3, reviewed_at: at.toISOString(), before: unseen, ...stamp, created_at: at.toISOString() });
+      }
+    });
+    const focusSessions = [2, 3, 7, 9, 10, 14, 16, 17, 21, 23, 24, 28, 30].map((back, i) => {
+      const start = new Date();
+      start.setDate(start.getDate() - back);
+      start.setHours(17, 30, 0, 0);
+      return { id: "f-" + back, kind: "focus", started_at: start.toISOString(), minutes: i % 3 === 0 ? 50 : 25, stopped_at: null, label: ["Chemistry review", "Essay draft", "Algebra practice"][i % 3], assignment_id: null, deck_id: null, ...stamp, created_at: start.toISOString() };
+    });
+    const quizzes = [[6, 8, 10], [13, 9, 10], [20, 7, 10], [27, 6, 10]].map(([back, correct, total]) => {
+      const at = new Date();
+      at.setDate(at.getDate() - back);
+      at.setHours(19, 40, 0, 0);
+      return { id: "q-" + back, deck_id: "d-spa", correct, total, taken_at: at.toISOString(), ...stamp, created_at: at.toISOString() };
+    });
     const profile = { id: "me", display_name: "Alex", school: "Centennial Academy", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, onboarded_at: now, weight_unit: "lb", created_at: now, updated_at: now };
     // Wait for the app to have made its database and tables; opening it any
     // earlier would make an empty one in their way.
@@ -176,7 +225,7 @@ export function demoSeedScript() {
     }
     if (!db) throw new Error("The app has not made its database yet.");
     const tx = db.transaction(
-      ["profile", "courses", "assignments", "habits", "habit_checks", "goals", "goal_steps", "goal_entries", "decks", "cards", "routines", "workouts", "workout_sets", "sleep_logs"],
+      ["profile", "courses", "assignments", "habits", "habit_checks", "goals", "goal_steps", "goal_entries", "decks", "cards", "card_reviews", "focus_sessions", "quiz_attempts", "routines", "workouts", "workout_sets", "sleep_logs"],
       "readwrite",
     );
     tx.objectStore("profile").put(profile);
@@ -193,6 +242,9 @@ export function demoSeedScript() {
     for (const w of workouts) tx.objectStore("workouts").put(w);
     for (const s of workoutSets) tx.objectStore("workout_sets").put(s);
     for (const l of sleepLogs) tx.objectStore("sleep_logs").put(l);
+    for (const r of reviews) tx.objectStore("card_reviews").put(r);
+    for (const f of focusSessions) tx.objectStore("focus_sessions").put(f);
+    for (const q of quizzes) tx.objectStore("quiz_attempts").put(q);
     await new Promise((resolve, reject) => {
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);

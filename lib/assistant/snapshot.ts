@@ -2,19 +2,22 @@
 
 import type { Snapshot } from "@/lib/assistant/protocol";
 import { db } from "@/lib/data/db";
+import { readXpInputs } from "@/lib/data/xp";
 import { describeDays, isDue, streak } from "@/lib/domain/habits";
 import { goalProgress, goalValue, pace } from "@/lib/domain/goals";
 import { isDue as isCardDue, mastery } from "@/lib/domain/srs";
 import { toISODate } from "@/lib/domain/local-date";
 import { DEFAULT_WEIGHT_UNIT } from "@/lib/domain/units";
 import { bestFor, recordBook } from "@/lib/domain/workouts";
+import { workOutXp, xpSummary } from "@/lib/domain/xp";
 import { startOfDay } from "@/lib/dates";
 
 // The snapshot of the student's work that goes with each question, read fresh
 // from this device's database. It holds only what the assistant's tools can
 // look up: open homework and the last two weeks' finished work, course names,
-// habits, goals and decks. Not their name, their school, or anything older.
-// Workouts are read only to say how far a lift goal has got.
+// habits, goals and decks, and their Campus XP in a few numbers. Not their
+// name, their school, or anything older. Workouts are read only to say how far
+// a lift goal has got.
 
 const RECENT_DAYS = 14;
 const clip = (text: string | null, max: number) => (text ? text.slice(0, max) : null);
@@ -37,6 +40,7 @@ export async function buildSnapshot(now: Date): Promise<Snapshot> {
     db.workout_sets.filter((s) => !s.deleted_at).toArray(),
     db.profile.get("me"),
   ]);
+  const xp = xpSummary(workOutXp(await readXpInputs(), now, (iso) => toISODate(new Date(iso))));
 
   const liveWorkouts = new Set(workouts.map((w) => w.id));
   const bests = recordBook([], workouts, workoutSets.filter((s) => liveWorkouts.has(s.workout_id)), (iso) => toISODate(new Date(iso))).bests;
@@ -106,5 +110,10 @@ export async function buildSnapshot(now: Date): Promise<Snapshot> {
         assignment_id: d.assignment_id,
       };
     }),
+    xp: {
+      ...xp,
+      challenges: xp.challenges.map((c) => ({ title: c.title.slice(0, 80), progress: c.progress.slice(0, 40), done: c.done })),
+      badges_earned: xp.badges_earned.slice(0, 40).map((t) => t.slice(0, 40)),
+    },
   };
 }

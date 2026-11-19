@@ -23,6 +23,7 @@ import { QuizSession } from "@/components/study/quiz-session";
 import { ReviewSession } from "@/components/study/review-session";
 import { RoutineEditor } from "@/components/workouts/routine-editor";
 import { WorkoutPanel } from "@/components/workouts/workout-panel";
+import { XpNews } from "@/components/xp/xp-news";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { viewForPath } from "@/lib/nav";
 import { ASST, BREAKPOINT, SIDE } from "@/lib/ui-constants";
@@ -177,6 +178,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <WorkoutPanel />
       <RoutineEditor />
       <SleepDialog />
+      <XpNews />
       <SetupGate />
     </div>
   );

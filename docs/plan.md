@@ -166,7 +166,7 @@ type Stamped = {
 
 A due date is a day on the student's calendar, not a moment in time: "due Friday" means Friday wherever the student is, so it is stored as a date and an optional time rather than one UTC instant.
 
-Habits, goals, study sessions, flashcards and XP events are added in their own milestones using the same two mixins. Milestone 4 added habits and goals:
+Habits, goals, study sessions and flashcards are added in their own milestones using the same two mixins. XP is not stored at all (Milestone 8): it is worked out from these records, so it can never disagree with them. Milestone 4 added habits and goals:
 
 ```ts
 type Habit = {
@@ -327,6 +327,28 @@ The centre of the dashboard, and deliberately not an AI feature. It is a pure fu
 
 Every item carries a reason in words ("Overdue 1 day", "40% known", "not studied yet"). The assistant builds on these results. It does not replace them.
 
+### Campus XP
+
+Points for the work put in, never for grades, worked out on the device from the records above (Milestone 8). Nothing about XP is stored: take back a finished assignment and its XP goes with it, so XP can never disagree with the work. It is all pure functions in `lib/domain/xp.ts`, with unit tests.
+
+| Done | XP |
+|---|---|
+| Finish an assignment | 20, or 30 by its due day |
+| Answer a flashcard, or a quiz question, right or wrong | 2 |
+| Focus | 1 a minute |
+| Tick off a habit | 10 |
+| Finish a workout | 40 |
+| Log a night's sleep | 5 |
+| Finish a goal step | 25 |
+| Reach a goal | 200 |
+| Earn a badge, or finish a weekly challenge | 50 |
+
+- **Levels.** Level 2 at 100 XP, and each level after takes 100 XP more than the one before: level 5 at 1,000, level 10 at 4,500.
+- **Weekly challenges.** Three each Monday: one for homework, one for studying and one for the rest of life, each from what the student did in the four weeks before, turning round from week to week. A target is about their usual week (10% more, rounded), kept between a floor and a cap. Someone just starting gets three anyone can do: focus for an hour, study on 3 days, log sleep on 3 nights. Because they come only from earlier weeks, they stay the same all week.
+- **Badges.** Twenty, for homework, studying, life and XP itself: the first assignment, 25 on time, 100 flashcards, 7 days of study in a row, a personal record, 7 nights of sleep logged in a row, a weekly challenge, all three in a week, level 5, and more. The days are walked in order, so each badge and challenge is dated the day it was reached.
+- **Streak.** Days in a row earning XP for something done. Badges alone do not count.
+- **News.** A badge, a challenge or a new level is announced the moment it happens, at the top of the screen. It waits for any toast with an Undo to go first, lets every tap through, and is dropped if the work is taken back before it shows. Each device remembers what it has announced (`localStorage`), so nothing is said twice.
+
 ### AI
 
 **Where it appears**
@@ -343,7 +365,7 @@ Every item carries a reason in words ("Overdue 1 day", "40% known", "not studied
 - Responses stream.
 - Flashcards and quizzes use structured output checked against a Zod schema, so the app always receives valid cards.
 - The assistant acts through tools, which are our own domain functions. Read tools and write tools are separate. **Every write is shown to the student for confirmation first.**
-- The student's work lives in their browser, so each question carries a small snapshot of it (open homework and the last two weeks' finished work, course names, habits, goals, decks; never their name or school). The read tools answer from that snapshot, so only what the model asks for reaches it. The write tools change nothing: each sends the panel a proposal, and only the student's Confirm changes their data, with Undo after.
+- The student's work lives in their browser, so each question carries a small snapshot of it (open homework and the last two weeks' finished work, course names, habits, goals, decks, and their Campus XP in a few numbers; never their name or school). The read tools answer from that snapshot, so only what the model asks for reaches it. The write tools change nothing: each sends the panel a proposal, and only the student's Confirm changes their data, with Undo after.
 - Model, decided by Julian in Milestone 5: `claude-opus-5-5` at low effort ($4 in / $20 out per million tokens, checked 2026-11-17), with the API's automatic fallback to another model if a safety check declines by mistake. `claude-haiku-5-5` ($0.10 / $0.50) stays the option if volume makes cost the constraint.
 - The instructions and the tool list are the same for every student, so they are cached for an hour as one shared start. Measured: about 2 cents for a follow-up question, about 4 for the first in an hour, and about 2 cents for a set of flashcards from a page of notes.
 - The provider interface is not built yet: the two routes call Claude directly. It comes when a second model is actually needed.
@@ -449,6 +471,14 @@ Milestones 1 to 4 are the dashboard the brief asks for. Milestones 5 and 6 are t
 - A goal can be money saved or a lift. Each change to a goal's value is kept, so a savings goal is charted over time against its target; a lift goal follows the heaviest set in the workouts.
 - Every chart has a tooltip on each mark (pointer, tap or arrow keys) and a table of the same numbers for screen readers, and nothing is wider than a phone's screen.
 - Browser tests cover workouts, sleep, savings, habit history and the units, at phone and laptop size.
+
+**Milestone 8**
+- Campus XP shows the level and the way to the next, XP this week and today, a day streak, this week's three challenges, XP each week for 8 weeks (with a tooltip on each bar and a table), XP by source, every badge with the day it was earned, and how XP adds up. Grades never count.
+- XP is worked out on the device from the student's own records, and taking work back takes its XP away.
+- The weekly challenges come from the four weeks before, stay the same all week, and are worth 50 XP each. A student just starting gets three anyone can do.
+- A new badge, challenge or level is announced once, without covering an Undo.
+- Today shows the level and the challenges, the status bar the level and the streak, and the assistant can read them.
+- Browser tests cover a student just starting, homework earning and losing XP, challenges from a month of history, and months of data fitting the screen, at phone and laptop size.
 
 ## 5. How progress is recorded
 

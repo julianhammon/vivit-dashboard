@@ -11,6 +11,7 @@ import { AssignmentRow } from "@/components/homework/assignment-row";
 import { GoalsTodayCard } from "@/components/today/goals-card";
 import { HabitsCard } from "@/components/today/habits-card";
 import { LifeRow } from "@/components/today/life-row";
+import { XpTodayCard } from "@/components/today/xp-card";
 import { upcomingTests } from "@/components/study/summary";
 import { useAssistant } from "@/lib/assistant/store";
 import { useAssignments } from "@/lib/data/assignments";
@@ -156,6 +157,7 @@ export function TodayView() {
             <div className="mt-3 grid grid-cols-1 items-start gap-3.5 @[700px]:grid-cols-2">
               <HabitsCard today={today} />
               <GoalsTodayCard now={now} />
+              <XpTodayCard now={now} />
             </div>
           )}
         </>
@@ -324,6 +326,7 @@ export function TodayView() {
               )}
               {today && <HabitsCard today={today} />}
               {now && <GoalsTodayCard now={now} />}
+              {now && <XpTodayCard now={now} />}
             </div>
           </div>
         </>

@@ -134,6 +134,18 @@ export function assistantTools(snapshot: Snapshot, ctx: AssistantContext, emit: 
     }),
 
     betaZodTool({
+      name: "get_campus_xp",
+      description:
+        "The student's Campus XP, worked out on their device from the work they put in, never from grades: level, XP to the next level, XP this week, how many days in a row they have earned some, this week's three challenges with progress, the badges earned and the three closest to being earned.",
+      inputSchema: z.object({}),
+      eager_input_streaming: true,
+      run: async () => {
+        status("Looking at your Campus XP");
+        return json(snapshot.xp ?? { unavailable: "Campus XP was not sent with this question. Ask the student to reload the app." });
+      },
+    }),
+
+    betaZodTool({
       name: "get_decks",
       description:
         "The student's flashcard decks, with ids, card counts, how many cards are due for review, how well the deck is known (known: average chance of recall, 0 to 1) and the test each is for.",

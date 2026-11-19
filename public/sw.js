@@ -5,8 +5,11 @@
 // app opens offline from its first launch. Student data never passes through
 // here: it lives in the browser's own database.
 
+// Each release saves its pages afresh: a new RELEASE changes this file, so an
+// installed app fetches it again, saves the views below, and drops the old copies.
+const RELEASE = "0.8.0";
 const VERSION = "v2";
-const PAGES = `vivit-pages-${VERSION}`;
+const PAGES = `vivit-pages-${VERSION}-${RELEASE}`;
 const STATIC = `vivit-static-${VERSION}`;
 const KEEP = [PAGES, STATIC];
 const STATIC_LIMIT = 400;

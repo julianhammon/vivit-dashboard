@@ -93,7 +93,13 @@ async function turnOn(panel: Locator, code = CODE) {
   await panel.getByRole("button", { name: "Turn on" }).click();
 }
 
-type Body = { code: string; device: string; messages: { role: string; content: string }[]; context: { today: string; focus: string | null }; snapshot: { assignments: { id: string; title: string }[] } };
+type Body = {
+  code: string;
+  device: string;
+  messages: { role: string; content: string }[];
+  context: { today: string; focus: string | null };
+  snapshot: { assignments: { id: string; title: string }[]; xp?: { level: number; total_xp: number; challenges: { title: string; progress: string; done: boolean }[] } };
+};
 type Answer = { status: number; json: unknown } | { events: object[] };
 
 /** Stands in for the AI: each request gets the next answer. Returns the requests made. */
@@ -178,6 +184,9 @@ test("the assistant asks for the access code once, and asks again after a wrong 
   // The work goes with the question; the student's name does not.
   expect(sent.snapshot.assignments.map((a) => a.title)).toContain("Essay draft: Reconstruction");
   expect(JSON.stringify(sent)).not.toContain("Tester");
+  // So does Campus XP, in a few numbers: nothing finished yet, and this week's three challenges.
+  expect(sent.snapshot.xp).toMatchObject({ level: 1, total_xp: 0 });
+  expect(sent.snapshot.xp?.challenges).toHaveLength(3);
 });
 
 test("a proposed change waits for Confirm, and Undo takes it back", async ({ page }) => {
