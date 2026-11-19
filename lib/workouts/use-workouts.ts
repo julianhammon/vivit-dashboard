@@ -7,7 +7,7 @@ import { useRoutines, useWorkoutSets, useWorkouts } from "@/lib/data/workouts";
 import { mondayOf } from "@/lib/domain/level-up";
 import { toISODate } from "@/lib/domain/local-date";
 import { DEFAULT_WEIGHT_UNIT, type WeightUnit } from "@/lib/domain/units";
-import { recordBook, summarize, type WorkoutSummary } from "@/lib/domain/workouts";
+import { byStart, recordBook, summarize, type WorkoutSummary } from "@/lib/domain/workouts";
 
 // Everything the workout screens show, worked out from what is saved on the
 // device: the workout going now, the history with each one's records, this
@@ -38,7 +38,7 @@ export function useWorkoutData(now: Date | null) {
     }
     // Everything is on the device, so the records start from nothing.
     const book = recordBook([], list, own, dayOf);
-    const newestFirst = [...list].sort((a, b) => b.started_at.localeCompare(a.started_at));
+    const newestFirst = [...list].sort((a, b) => byStart(b, a));
     const stats = (w: Workout): WorkoutStats => {
       const group = setsByWorkout.get(w.id) ?? [];
       return { workout: w, sets: group, summary: summarize(w, group), records: book.counts.get(w.id) ?? 0 };

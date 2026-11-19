@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestFor, bestMap, e1rm, formatLift, formatVolume, groupSets, lastTime, liftIn, liftToKg, recordBook, suggestExercises, summarize, workoutRecords, type ExerciseBest } from "@/lib/domain/workouts";
+import { bestFor, bestMap, byStart, e1rm, formatLift, formatVolume, groupSets, lastTime, liftIn, liftToKg, recordBook, suggestExercises, summarize, workoutRecords, type ExerciseBest } from "@/lib/domain/workouts";
 
 let n = 0;
 const set = (over: Partial<{ id: string; workout_id: string; exercise: string; exercise_position: number; set_number: number; reps: number | null; weight_kg: number | null; done: boolean }> = {}) => ({
@@ -116,5 +116,19 @@ describe("exercise suggestions", () => {
     expect(suggestExercises("press", [])[0]).toBe("Bench press");
     const list = suggestExercises("press", ["Bench Press"], 20);
     expect(new Set(list.map((n) => n.toLowerCase())).size).toBe(list.length);
+  });
+});
+
+describe("the order workouts happened in", () => {
+  const set = (id: string, workout_id: string, weight_kg: number) => ({ id, workout_id, exercise: "Bench press", reps: 5, weight_kg, done: true });
+
+  it("puts two started in the same second in the order they were made", () => {
+    const first = { id: "w-z", started_at: "2026-11-18T17:00:00.000Z", created_at: "2026-11-18T17:00:00.100Z" };
+    const second = { id: "w-a", started_at: "2026-11-18T17:00:00.000Z", created_at: "2026-11-18T17:00:00.900Z" };
+    expect([second, first].sort(byStart).map((w) => w.id)).toEqual(["w-z", "w-a"]);
+    // The second beats the first even though its id sorts before it.
+    const book = recordBook([], [second, first], [set("s1", "w-z", 60), set("s2", "w-a", 65)], (iso) => iso.slice(0, 10));
+    expect(book.records.get("s2")).toBe("weight");
+    expect(book.records.has("s1")).toBe(false);
   });
 });

@@ -3,6 +3,7 @@
 import { toast } from "sonner";
 import { db, newRecord, now, saver, useLive } from "@/lib/data/db";
 import type { Routine, RoutineExercise, Workout, WorkoutSet } from "@/lib/data/types";
+import { byStart } from "@/lib/domain/workouts";
 
 // Workouts, their sets and saved routines, on this device. Removing any of
 // them marks it deleted rather than erasing it, so Undo can bring it back.
@@ -11,7 +12,7 @@ import type { Routine, RoutineExercise, Workout, WorkoutSet } from "@/lib/data/t
 export function useWorkouts() {
   return useLive(async () => {
     const rows = await db.workouts.filter((w) => !w.deleted_at).toArray();
-    return rows.sort((a, b) => a.started_at.localeCompare(b.started_at));
+    return rows.sort(byStart);
   });
 }
 

@@ -46,7 +46,7 @@ export function useBeginWorkout() {
     if (going) return openWorkout(going.id);
     const id = crypto.randomUUID();
     const now = new Date();
-    start.mutate({ id, name: routine?.name ?? defaultWorkoutName(now.getHours()), started_at: new Date(Math.floor(now.getTime() / 1000) * 1000).toISOString(), routine_id: routine?.id ?? null });
+    start.mutate({ id, name: routine?.name ?? defaultWorkoutName(now.getHours()), started_at: now.toISOString(), routine_id: routine?.id ?? null });
     if (routine?.exercises.length) addSets.mutate(routineSets(routine, id));
     openWorkout(id);
   };

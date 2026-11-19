@@ -159,6 +159,18 @@ function absorb(map: BestMap, sets: SetLike[], day: string): void {
   }
 }
 
+/** What puts workouts in order: when each started, then when each was made. */
+export type Started = { id: string; started_at: string; created_at?: string };
+
+/**
+ * Workouts in the order they happened. Two started in the same second (or
+ * moved to the same time) still come in the order they were made, and then by
+ * id, so the records never depend on chance.
+ */
+export function byStart(a: Started, b: Started): number {
+  return a.started_at.localeCompare(b.started_at) || (a.created_at ?? "").localeCompare(b.created_at ?? "") || a.id.localeCompare(b.id);
+}
+
 export type RecordBook = {
   /** Set id: the record it set. */
   records: Map<string, PrKind>;
@@ -176,7 +188,7 @@ export type RecordBook = {
  */
 export function recordBook(
   seed: ExerciseBest[],
-  workouts: { id: string; started_at: string }[],
+  workouts: Started[],
   sets: (SetLike & { workout_id: string })[],
   dayOf: (iso: string) => string,
 ): RecordBook {
@@ -190,7 +202,7 @@ export function recordBook(
   const records = new Map<string, PrKind>();
   const counts = new Map<string, number>();
   const before = new Map<string, BestMap>();
-  for (const w of [...workouts].sort((a, b) => a.started_at.localeCompare(b.started_at))) {
+  for (const w of [...workouts].sort(byStart)) {
     const own = byWorkout.get(w.id) ?? [];
     const snapshot = new Map(running);
     before.set(w.id, snapshot);
@@ -206,12 +218,12 @@ export function recordBook(
 /** An exercise's sets from the last workout before this one that had it, in order. Workouts newest first. */
 export function lastTime<T extends SetLike & { set_number: number }>(
   exercise: string,
-  workouts: { id: string; started_at: string }[],
+  workouts: Started[],
   setsByWorkout: Map<string, T[]>,
-  current: { id: string; started_at: string } | null,
+  current: Started | null,
 ): T[] {
   for (const w of workouts) {
-    if (current && (w.id === current.id || w.started_at > current.started_at)) continue;
+    if (current && (w.id === current.id || byStart(w, current) > 0)) continue;
     const own = (setsByWorkout.get(w.id) ?? []).filter((s) => s.done && key(s.exercise) === key(exercise));
     if (own.length) return own.sort((a, b) => a.set_number - b.set_number);
   }
