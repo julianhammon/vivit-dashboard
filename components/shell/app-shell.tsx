@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { AssignmentEditor } from "@/components/homework/assignment-editor";
 import { GoalEditor } from "@/components/goals/goal-editor";
 import { HabitEditor } from "@/components/habits/habit-editor";
+import { SleepDialog } from "@/components/level-up/sleep-dialog";
 import { AssistantContent } from "@/components/shell/assistant";
 import { SetupGate } from "@/components/shell/setup-gate";
 import { CommandPalette } from "@/components/shell/command-palette";
@@ -20,6 +21,8 @@ import { DeckPanel } from "@/components/study/deck-panel";
 import { NotesDialog } from "@/components/study/notes-dialog";
 import { QuizSession } from "@/components/study/quiz-session";
 import { ReviewSession } from "@/components/study/review-session";
+import { RoutineEditor } from "@/components/workouts/routine-editor";
+import { WorkoutPanel } from "@/components/workouts/workout-panel";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { viewForPath } from "@/lib/nav";
 import { ASST, BREAKPOINT, SIDE } from "@/lib/ui-constants";
@@ -171,6 +174,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <DeckPanel />
       <QuizSession />
       <ReviewSession />
+      <WorkoutPanel />
+      <RoutineEditor />
+      <SleepDialog />
       <SetupGate />
     </div>
   );

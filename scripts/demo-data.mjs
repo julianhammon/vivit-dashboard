@@ -37,16 +37,20 @@ export function demoSeedScript() {
       item("a-6", "c-bio", "Unit 3 test: Cell respiration", "test", 3, "08:00:00", 60),
       item("a-7", "c-alg", "Quiz: quadratics", "quiz", 6, null, 20),
     ];
-    // Habits with a few weeks of history, and two goals.
+    // Habits with months of history, and four goals.
     const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString();
     const habit = (id, name, days, position, since) => ({ id, name, days, position, ...stamp, created_at: daysAgo(since) });
     const habits = [
-      habit("h-read", "Read 20 minutes", 127, 0, 30),
-      habit("h-gym", "Work out", 0b0101010, 1, 30),
-      habit("h-bed", "In bed by 11", 127, 2, 20),
+      habit("h-read", "Read 20 minutes", 127, 0, 150),
+      habit("h-gym", "Work out", 0b0101010, 1, 150),
+      habit("h-bed", "In bed by 11", 127, 2, 100),
     ];
     const checks = [];
-    const check = (habit_id, back) => checks.push({ habit_id, checked_on: day(-back), ...stamp });
+    const gymDone = [];
+    const check = (habit_id, back) => {
+      checks.push({ habit_id, checked_on: day(-back), ...stamp });
+      if (habit_id === "h-gym") gymDone.push(back);
+    };
     for (let back = 1; back <= 12; back += 1) check("h-read", back);
     // Work out is on Mondays, Wednesdays and Fridays: done on each of the last two weeks' but one.
     const gymDays = [];
@@ -57,11 +61,72 @@ export function demoSeedScript() {
     }
     gymDays.forEach((back, i) => i !== 3 && check("h-gym", back));
     for (const back of [1, 2, 4, 5, 6, 9, 10, 11]) check("h-bed", back);
+    // Older history, for Level Up's months-long view: mostly kept up, with misses.
+    for (let back = 14; back <= 150; back += 1) if ((back * 7) % 10 >= 2) check("h-read", back);
+    for (let back = 15; back <= 150; back += 1) {
+      const d = new Date();
+      d.setDate(d.getDate() - back);
+      if ([1, 3, 5].includes(d.getDay()) && back % 9 !== 0) check("h-gym", back);
+    }
+    for (let back = 12; back <= 100; back += 1) if (back % 3 !== 0) check("h-bed", back);
+    // Weights are kept in kilograms; the demo thinks in pounds.
+    const kg = (lb) => Math.round(lb * 0.45359237 * 100) / 100;
     const goal = (id, title, measure, extra) => ({ id, title, measure, exercise: null, unit: null, start_value: null, target_value: null, current_value: null, deadline: null, note: null, achieved_at: null, ...stamp, created_at: daysAgo(30), ...extra });
     const goals = [
       goal("g-books", "Read 12 books this year", "number", { unit: "books", start_value: 0, target_value: 12, current_value: 7, deadline: day(45) }),
       goal("g-college", "Apply to colleges", "steps", { deadline: day(60) }),
+      goal("g-laptop", "Save for a laptop", "money", { start_value: 0, target_value: 800, current_value: 410, deadline: day(75), created_at: daysAgo(56) }),
+      goal("g-bench", "Bench 185", "lift", { exercise: "Bench press", start_value: kg(135), target_value: kg(185), created_at: daysAgo(56) }),
     ];
+    // Each update to the goals kept by hand, for their charts.
+    const goalEntries = [];
+    const entry = (goal_id, value, back) => goalEntries.push({ id: "ge-" + goalEntries.length, goal_id, value, at: daysAgo(back), ...stamp });
+    [[0, 56], [120, 49], [160, 42], [200, 35], [260, 27], [300, 20], [340, 13], [380, 6], [410, 2]].forEach(([value, back]) => entry("g-laptop", value, back));
+    [[3, 30], [4, 24], [5, 15], [6, 8], [7, 3]].forEach(([value, back]) => entry("g-books", value, back));
+    // Three routines, and a workout on each Work out day of the last eight weeks, a little heavier every two weeks.
+    const plans = [
+      { id: "r-push", name: "Push day", exercises: [["Bench press", 3, 8, 135], ["Overhead press", 3, 8, 75], ["Tricep pushdown", 3, 12, 40]] },
+      { id: "r-pull", name: "Pull day", exercises: [["Barbell row", 3, 8, 115], ["Lat pulldown", 3, 10, 100], ["Bicep curl", 3, 12, 25]] },
+      { id: "r-legs", name: "Leg day", exercises: [["Squat", 3, 6, 155], ["Romanian deadlift", 3, 8, 135], ["Calf raise", 3, 15, 90]] },
+    ];
+    const routines = plans.map((p, position) => ({
+      id: p.id, name: p.name, position,
+      exercises: p.exercises.map(([exercise, sets, reps, lb]) => ({ exercise, sets, reps, weight_kg: kg(lb) })),
+      ...stamp, created_at: daysAgo(70),
+    }));
+    const workouts = [];
+    const workoutSets = [];
+    gymDone.filter((back) => back <= 56).sort((a, b) => b - a).forEach((back, i) => {
+      const plan = plans[i % 3];
+      const start = new Date();
+      start.setDate(start.getDate() - back);
+      start.setHours(16, 10 + (i % 4) * 5, 0, 0);
+      const end = new Date(start.getTime() + (48 + (i % 5) * 4) * 60000);
+      const id = "w-" + i;
+      workouts.push({ id, name: plan.name, started_at: start.toISOString(), ended_at: end.toISOString(), notes: null, routine_id: plan.id, ...stamp, created_at: start.toISOString() });
+      const more = Math.floor(i / 6) * 5;
+      plan.exercises.forEach(([exercise, sets, reps, lb], position) => {
+        for (let n = 1; n <= sets; n += 1) {
+          workoutSets.push({
+            id: id + "-" + position + "-" + n, workout_id: id, exercise, exercise_position: position, set_number: n,
+            reps: n === sets && i % 2 ? reps - 1 : reps, weight_kg: kg(lb + (position === 2 ? Math.floor(i / 12) * 5 : more)),
+            duration_s: null, distance_m: null, done: true, ...stamp,
+          });
+        }
+      });
+    });
+    // Four weeks of sleep, later on Friday and Saturday nights, with a few nights not logged.
+    const clockOf = (m) => pad(Math.floor((m % 1440) / 60)) + ":" + pad(m % 60);
+    const sleepLogs = [];
+    for (let back = 1; back <= 28; back += 1) {
+      if ([5, 12, 19].includes(back)) continue;
+      const d = new Date();
+      d.setDate(d.getDate() - back);
+      const late = d.getDay() === 5 || d.getDay() === 6;
+      const bed = (late ? 23 * 60 + 40 : 22 * 60 + 20) + ((back * 37) % 100);
+      const wake = (late ? 8 * 60 + 30 : 6 * 60 + 20) + ((back * 23) % 45);
+      sleepLogs.push({ id: "sl-" + back, night: day(-back), bed_at: clockOf(bed), wake_at: clockOf(wake), minutes: (wake - bed + 1440) % 1440, quality: 2 + ((back * 5) % 4), ...stamp });
+    }
     const steps = ["Pick 5 colleges", "Ask for 2 recommendation letters", "Write the essay", "Send the applications"].map((title, position) => ({
       id: "s-" + position, goal_id: "g-college", title, position, done_at: position < 1 ? now : null, ...stamp, created_at: daysAgo(30),
     }));
@@ -90,19 +155,19 @@ export function demoSeedScript() {
       card("d-alg", 2, "What is the vertex's x-coordinate for y = ax² + bx + c?", "-b / 2a", ["b / 2a", "-2a / b", "c / a"]),
       card("d-alg", 3, "Factor x² - 9.", "(x - 3)(x + 3)", ["(x - 3)²", "(x - 9)(x + 1)", "(x + 3)²"]),
     ];
-    const profile = { id: "me", display_name: "Alex", school: "Centennial Academy", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, onboarded_at: now, created_at: now, updated_at: now };
+    const profile = { id: "me", display_name: "Alex", school: "Centennial Academy", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, onboarded_at: now, weight_unit: "lb", created_at: now, updated_at: now };
     // Wait for the app to have made its database and tables; opening it any
     // earlier would make an empty one in their way.
     let db = null;
     for (let attempt = 0; attempt < 40 && !db; attempt += 1) {
-      const known = (await indexedDB.databases()).some((d) => d.name === "vivit" && d.version >= 40);
+      const known = (await indexedDB.databases()).some((d) => d.name === "vivit" && d.version >= 50);
       if (known) {
         db = await new Promise((resolve, reject) => {
           const request = indexedDB.open("vivit");
           request.onsuccess = () => resolve(request.result);
           request.onerror = () => reject(request.error);
         });
-        if (!db.objectStoreNames.contains("assignments") || !db.objectStoreNames.contains("habits") || !db.objectStoreNames.contains("decks")) {
+        if (!db.objectStoreNames.contains("assignments") || !db.objectStoreNames.contains("decks") || !db.objectStoreNames.contains("workouts")) {
           db.close();
           db = null;
         }
@@ -110,7 +175,10 @@ export function demoSeedScript() {
       if (!db) await new Promise((resolve) => setTimeout(resolve, 250));
     }
     if (!db) throw new Error("The app has not made its database yet.");
-    const tx = db.transaction(["profile", "courses", "assignments", "habits", "habit_checks", "goals", "goal_steps", "decks", "cards"], "readwrite");
+    const tx = db.transaction(
+      ["profile", "courses", "assignments", "habits", "habit_checks", "goals", "goal_steps", "goal_entries", "decks", "cards", "routines", "workouts", "workout_sets", "sleep_logs"],
+      "readwrite",
+    );
     tx.objectStore("profile").put(profile);
     for (const c of courses) tx.objectStore("courses").put(c);
     for (const a of assignments) tx.objectStore("assignments").put(a);
@@ -120,6 +188,11 @@ export function demoSeedScript() {
     for (const st of steps) tx.objectStore("goal_steps").put(st);
     for (const d of decks) tx.objectStore("decks").put(d);
     for (const c of cards) tx.objectStore("cards").put(c);
+    for (const e of goalEntries) tx.objectStore("goal_entries").put(e);
+    for (const r of routines) tx.objectStore("routines").put(r);
+    for (const w of workouts) tx.objectStore("workouts").put(w);
+    for (const s of workoutSets) tx.objectStore("workout_sets").put(s);
+    for (const l of sleepLogs) tx.objectStore("sleep_logs").put(l);
     await new Promise((resolve, reject) => {
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);

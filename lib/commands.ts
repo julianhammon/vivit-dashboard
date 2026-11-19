@@ -1,5 +1,24 @@
 import type { LucideIcon } from "lucide-react";
-import { CalendarClock, CalendarDays, CalendarRange, Flag, Layers, PanelLeft, PanelRight, Plus, Repeat, RotateCcw, Sparkles, Target, Timer } from "lucide-react";
+import {
+  CalendarClock,
+  CalendarDays,
+  CalendarRange,
+  Dumbbell,
+  Flag,
+  Layers,
+  ListPlus,
+  Moon,
+  PanelLeft,
+  PanelRight,
+  PiggyBank,
+  Plus,
+  Repeat,
+  RotateCcw,
+  Sparkles,
+  Target,
+  Timer,
+} from "lucide-react";
+import type { GoalMeasure } from "@/lib/data/types";
 import { VIEWS } from "@/lib/nav";
 import type { CalendarView } from "@/lib/ui-store";
 
@@ -17,7 +36,7 @@ export type CommandContext = {
     openEditor: (options?: { id?: string | null; date?: string | null }) => void;
     setCalendarView: (view: CalendarView) => void;
     openHabit: (id?: string | null) => void;
-    openGoal: (id?: string | null) => void;
+    openGoal: (id?: string | null, options?: { measure?: GoalMeasure }) => void;
     showAssistant: () => void;
     /** Shows the assistant and asks it this. */
     askAssistant: (text: string) => void;
@@ -26,10 +45,15 @@ export type CommandContext = {
     openReview: () => void;
     /** Starts a focus session of this many minutes. */
     startFocus: (minutes: number) => void;
+    /** Logs a night's sleep: last night unless told otherwise. */
+    openSleep: () => void;
+    /** The workout going now, or a way to start one. */
+    openWorkout: () => void;
+    openRoutine: () => void;
   };
 };
 
-export type CommandGroup = "Homework" | "Assistant" | "Go to" | "Layout";
+export type CommandGroup = "Homework" | "Assistant" | "Level Up" | "Go to" | "Layout";
 
 export type AppCommand = {
   id: string;
@@ -43,7 +67,7 @@ export type AppCommand = {
   run: (ctx: CommandContext) => void;
 };
 
-export const COMMAND_GROUPS: CommandGroup[] = ["Homework", "Assistant", "Go to", "Layout"];
+export const COMMAND_GROUPS: CommandGroup[] = ["Homework", "Assistant", "Level Up", "Go to", "Layout"];
 
 export const COMMANDS: AppCommand[] = [
   {
@@ -68,10 +92,46 @@ export const COMMANDS: AppCommand[] = [
     id: "goal.add",
     group: "Homework",
     title: "Add a long-term goal",
-    description: "Set a goal with a deadline: a number to reach, like books read, or steps to tick off.",
+    description: "Set a goal with a deadline: a number to reach, like books read, money to save, steps to tick off, or a lift.",
     keywords: ["goal", "target", "deadline", "milestone", "plan"],
     icon: Flag,
     run: (ctx) => ctx.ui.openGoal(null),
+  },
+  {
+    id: "sleep.log",
+    group: "Level Up",
+    title: "Log sleep",
+    description: "Log last night's sleep: when you went to bed and when you woke up. It is charted on Level Up.",
+    keywords: ["sleep", "bed", "night", "woke", "rest", "level up"],
+    icon: Moon,
+    run: (ctx) => ctx.ui.openSleep(),
+  },
+  {
+    id: "workout.start",
+    group: "Level Up",
+    title: "Start a workout",
+    description: "Start a workout, empty or from a routine, and tick the sets off as you go, with a rest timer between them.",
+    keywords: ["workout", "gym", "lift", "exercise", "train", "sets", "reps"],
+    icon: Dumbbell,
+    run: (ctx) => ctx.ui.openWorkout(),
+  },
+  {
+    id: "routine.add",
+    group: "Level Up",
+    title: "New workout routine",
+    description: "Save a workout you do again and again, like “Push day”, to start it in one tap.",
+    keywords: ["routine", "workout", "plan", "gym", "template"],
+    icon: ListPlus,
+    run: (ctx) => ctx.ui.openRoutine(),
+  },
+  {
+    id: "goal.saving",
+    group: "Level Up",
+    title: "Add a savings goal",
+    description: "Save up for something: set the amount, add to it as you go, and see it climb on a chart.",
+    keywords: ["save", "savings", "money", "budget", "goal"],
+    icon: PiggyBank,
+    run: (ctx) => ctx.ui.openGoal(null, { measure: "money" }),
   },
   {
     id: "assistant.plan",

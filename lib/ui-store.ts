@@ -53,6 +53,12 @@ type UIState = Persisted & {
   quiz: PanelState;
   /** Reviewing the cards that are due: one deck's (`id`), or every deck's (`id` null). */
   review: PanelState;
+  /** A workout (`id`), or with `id` null the one going now, or a way to start one. */
+  workout: PanelState;
+  /** A routine (`id` null makes one), optionally copied from a finished workout. */
+  routine: PanelState & { fromWorkout: string | null };
+  /** Logging a night's sleep: `id` is the night ("2026-11-17"), or null for last night. */
+  sleep: PanelState;
 
   openEditor: (options?: { id?: string | null; date?: string | null }) => void;
   closeEditor: () => void;
@@ -68,6 +74,12 @@ type UIState = Persisted & {
   closeQuiz: () => void;
   openReview: (id?: string | null) => void;
   closeReview: () => void;
+  openWorkout: (id?: string | null) => void;
+  closeWorkout: () => void;
+  openRoutine: (options?: { id?: string | null; fromWorkout?: string | null }) => void;
+  closeRoutine: () => void;
+  openSleep: (night?: string | null) => void;
+  closeSleep: () => void;
   /** Shows the assistant: docked on a wide screen, as a drawer otherwise. */
   showAssistant: () => void;
 
@@ -110,6 +122,9 @@ export const useUI = create<UIState>()((set) => ({
   deck: { open: false, nonce: 0, id: null },
   quiz: { open: false, nonce: 0, id: null },
   review: { open: false, nonce: 0, id: null },
+  workout: { open: false, nonce: 0, id: null },
+  routine: { open: false, nonce: 0, id: null, fromWorkout: null },
+  sleep: { open: false, nonce: 0, id: null },
 
   openEditor: (options) =>
     set((s) => ({
@@ -137,6 +152,13 @@ export const useUI = create<UIState>()((set) => ({
   openReview: (id) =>
     set((s) => ({ review: { open: true, nonce: s.review.nonce + 1, id: id ?? null }, deck: { ...s.deck, open: false }, drawer: "none", paletteOpen: false })),
   closeReview: () => set((s) => ({ review: { ...s.review, open: false } })),
+  openWorkout: (id) => set((s) => ({ workout: { open: true, nonce: s.workout.nonce + 1, id: id ?? null }, drawer: "none", paletteOpen: false })),
+  closeWorkout: () => set((s) => ({ workout: { ...s.workout, open: false } })),
+  openRoutine: (options) =>
+    set((s) => ({ routine: { open: true, nonce: s.routine.nonce + 1, id: options?.id ?? null, fromWorkout: options?.fromWorkout ?? null }, drawer: "none", paletteOpen: false })),
+  closeRoutine: () => set((s) => ({ routine: { ...s.routine, open: false } })),
+  openSleep: (night) => set((s) => ({ sleep: { open: true, nonce: s.sleep.nonce + 1, id: night ?? null }, drawer: "none", paletteOpen: false })),
+  closeSleep: () => set((s) => ({ sleep: { ...s.sleep, open: false } })),
   showAssistant: () => set(() => (atLeast(BREAKPOINT.xl) ? { asstOpen: true, paletteOpen: false } : { drawer: "assistant", paletteOpen: false })),
 
   // The same control docks or undocks the panel on a wide screen and opens it
