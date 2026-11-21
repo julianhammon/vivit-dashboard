@@ -104,21 +104,22 @@ The only automation is Vercel's Git integration deploying pushes. The Redis coun
 
 Julian's rule: no polling routines or scheduled sessions on his PC. Anything scheduled runs on a server, and only when he asks for it.
 
-## Current state, 2026-11-19
+## Current state, 2026-11-20
 
 - **Git:**
-  - `main` is at `ed2754c`, clean, with nothing unpushed.
-  - Tags `v0.1.0` to `v0.8.0` each have a GitHub release.
+  - `main` holds the v0.8.1 release (`0fef667`, pull request #18) and its devlog, clean, with nothing unpushed.
+  - Tags `v0.1.0` to `v0.8.1` each have a GitHub release.
   - No open pull requests or issues.
-- **Version:** 0.8.0 in `package.json`, `lib/app.ts` (`APP_VERSION`, `APP_MILESTONE`) and `public/sw.js` (`RELEASE`).
-- **Checks at v0.8.0:**
+- **Version:** 0.8.1 in `package.json`, `lib/app.ts` (`APP_VERSION`) and `public/sw.js` (`RELEASE`). `APP_MILESTONE` is still "Milestone 8, Campus XP".
+- **Checks at v0.8.1:**
 
   | Check | Result |
   |---|---|
   | Type check and lint | Pass |
-  | Unit tests | 176 pass, in 22 files |
-  | Browser tests on the live site, phone and laptop size | 98 pass. 2 are skipped by design: the palette's keyboard shortcut, on a phone. |
-  | Install and offline check | 9 of 9 pass |
+  | Unit tests | 191 pass, in 23 files |
+  | Browser tests on the live site, phone and laptop size | 104 pass. 2 are skipped by design: the palette's keyboard shortcut, on a phone. |
+  | Install and offline check | 9 of 9 pass; 11 views saved for offline use |
+  | A real question to the live assistant | It read the week's sleep and offered a correct card to log last night |
 
 - **Branches:** each milestone's branches stay on GitHub as part of the record. Don't delete them.
 

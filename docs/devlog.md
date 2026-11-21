@@ -543,7 +543,9 @@ It never saw sleep, workouts, focus sessions, quiz scores, the cards themselves,
   - weights are stored in kilograms and spoken of in the student's unit
 - **It knows the app**, so it can say where things are and how to put VIVIT on a phone.
 - **Plain about what goes to Claude.** Settings and the assistant panel say so: the question, and whatever the assistant looks up to answer it.
-- Version 0.8.1.
+- Version 0.8.1. Pull request [#18](https://github.com/julianhammon/vivit-dashboard/pull/18), release v0.8.1.
+
+![The assistant with a card for three changes, on a laptop, a tablet and a phone](screenshots/v081-assistant-overview.png)
 
 ### Decisions, and why
 
@@ -569,6 +571,10 @@ It never saw sleep, workouts, focus sessions, quiz scores, the cards themselves,
 | Unit tests | 191 passing; 15 new: every read tool reaches its area, and every kind of change comes back as one card in plain words, or as the reason there is none |
 | Browser tests, local production build | 104 passing at phone and laptop size, 2 skipped (the palette shortcut on a phone); 6 new: a question carries everything on the device, one card changes sleep, a habit, savings and the timer and Undo takes it all back, and a card that no longer fits changes nothing |
 | The real assistant, through a local server | Asked about sleep and the bench press, it read both and answered with the right nights and sets. Asked to log a night, tick a habit, add $20 to savings and start a timer, it made one correct card for each. The first time it wrote "I need habit and goal ids." in the chat; after a line was added to its instructions, the second time it did not. |
+| Browser tests, against the live site | 104 passing, 2 skipped |
+| Installs and works offline, on the live site | 9 checks pass; 11 views saved for offline use |
+| The real assistant, on the live site | Asked how the week's sleep went and to log last night, it read the three nights logged and offered a correct card for last night |
+| Screenshots | Nothing wider than the screen at phone, phone sideways, tablet or laptop size |
 
 ### Next
 
