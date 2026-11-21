@@ -88,7 +88,8 @@ export function SettingsView() {
         <Section title="Your data">
           <Row label="Where it is">
             Saved on this device only, in this browser, and VIVIT works with no connection. When you ask the AI assistant or make flashcards from notes,
-            your question and the schoolwork it needs go to Claude, by Anthropic, to answer it. Nothing you write is kept on a server.
+            your question and whatever it looks up here to answer it (your homework, habits, goals, flashcards, sleep, workouts or name) go to Claude, by
+            Anthropic. Nothing you write is kept on a server.
           </Row>
           <Row label="Version">
             {APP_VERSION} · {APP_MILESTONE}

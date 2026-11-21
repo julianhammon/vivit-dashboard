@@ -57,7 +57,7 @@ type AssistantState = {
 };
 
 const STORAGE_KEY = "vivit.assistant.chat.v1";
-const KINDS: ReadonlySet<string> = new Set<Proposal["kind"]>(["add-assignments", "change-assignment", "finish-assignments", "save-steps", "add-deck"]);
+const KINDS: ReadonlySet<string> = new Set<Proposal["kind"]>(["add-assignments", "change-assignment", "finish-assignments", "save-steps", "add-deck", "records"]);
 const KEEP = 40;
 /** How many earlier messages go with each question. Older ones are dropped from the request, not from the screen. */
 const HISTORY = 16;
@@ -104,6 +104,8 @@ function describe(p: Proposal): string {
       return `save ${p.steps.length} steps to "${p.title}"`;
     case "add-deck":
       return `save ${p.cards.length} flashcards as "${p.title}"`;
+    case "records":
+      return p.lines.join("; ").slice(0, 1200);
   }
 }
 

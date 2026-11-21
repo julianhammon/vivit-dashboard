@@ -1,6 +1,7 @@
 "use client";
 
 import type { AssignmentChanges, Proposal } from "@/lib/assistant/protocol";
+import { applyRecords, undoRecords, type RowUndo } from "@/lib/assistant/records";
 import { db, newRecord, now } from "@/lib/data/db";
 import type { Assignment } from "@/lib/data/types";
 import { newMemory } from "@/lib/domain/memory";
@@ -13,7 +14,9 @@ import { newMemory } from "@/lib/domain/memory";
 export type Undo =
   | { kind: "remove-assignments"; ids: string[] }
   | { kind: "restore-assignments"; items: { id: string; patch: Partial<Assignment> }[] }
-  | { kind: "remove-deck"; id: string };
+  | { kind: "remove-deck"; id: string }
+  /** Any other card: each row it made or changed, to put back. */
+  | { kind: "rows"; rows: RowUndo[] };
 
 export type Applied = { label: string; undo: Undo };
 
@@ -130,6 +133,8 @@ export async function applyProposal(p: Proposal): Promise<Applied> {
       });
       return { label: `Saved ${p.cards.length} flashcards as ${quote(p.title)}`, undo: { kind: "remove-deck", id } };
     }
+    case "records":
+      return { label: p.done, undo: { kind: "rows", rows: await applyRecords(p.ops) } };
   }
 }
 
@@ -144,6 +149,9 @@ export async function runUndo(undo: Undo): Promise<void> {
       return;
     case "remove-deck":
       await db.decks.update(undo.id, { deleted_at: stamp, updated_at: stamp });
+      return;
+    case "rows":
+      await undoRecords(undo.rows);
       return;
   }
 }

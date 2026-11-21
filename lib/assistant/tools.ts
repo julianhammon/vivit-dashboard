@@ -3,90 +3,27 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import {
-  AssignmentChanges,
-  DraftCard,
-  NewAssignment,
-  Step,
-  type AssistantContext,
-  type Proposal,
-  type SnapAssignment,
-  type Snapshot,
-  type StreamEvent,
-} from "@/lib/assistant/protocol";
+import { changeTools } from "@/lib/assistant/change-tools";
+import { AssignmentChanges, DraftCard, NewAssignment, Step, type AssistantContext, type Proposal, type SnapAssignment, type Snapshot, type StreamEvent } from "@/lib/assistant/protocol";
+import { readTools } from "@/lib/assistant/read-tools";
 
-// The assistant's tools. Read tools answer from the snapshot the student's
-// browser sent with the question, so only what the model asks for reaches it.
-// Write tools change nothing: each sends the panel a proposal, which the
-// student confirms or not, and tells the model so.
+export { daysFrom, dueWords, groupHomework, type Groups } from "@/lib/assistant/words";
+
+// The assistant's tools. Read tools (read-tools.ts) answer from the snapshot
+// of everything on the student's device that their browser sent with the
+// question, so only what the model asks for reaches it. Write tools change
+// nothing: each sends the panel a proposal, which the student confirms or
+// not, and tells the model so. Homework and new decks have their own cards
+// here; every other change goes through change-tools.ts.
 
 type Emit = (event: StreamEvent) => void;
 
 const json = (value: unknown) => JSON.stringify(value);
 const fail = (message: string) => json({ error: message });
 
-const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-function utcDay(iso: string): number {
-  const [y, m, d] = iso.split("-").map(Number);
-  return Date.UTC(y, m - 1, d) / 86_400_000;
-}
-
-/** Days from `today` to `date`, both "YYYY-MM-DD": 0 today, 1 tomorrow, -1 yesterday. */
-export function daysFrom(today: string, date: string): number {
-  return utcDay(date) - utcDay(today);
-}
-
-function clock(time: string): string {
-  const [h, m] = time.split(":").map(Number);
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-}
-
-/** "Fri, Nov 20 at 5:00 PM". */
-export function dueWords(date: string | null, time: string | null): string | null {
-  if (!date) return null;
-  const [y, m, d] = date.split("-").map(Number);
-  const day = new Date(Date.UTC(y, m - 1, d));
-  return `${WEEKDAY[day.getUTCDay()]}, ${MONTH[m - 1]} ${d}${time ? ` at ${clock(time)}` : ""}`;
-}
-
-export type Groups = Record<"overdue" | "due_today" | "next_7_days" | "later" | "no_date" | "done_recently", SnapAssignment[]>;
-
-/** Sorts the snapshot's homework the way Needs attention does, on the student's own clock. */
-export function groupHomework(items: SnapAssignment[], ctx: Pick<AssistantContext, "today" | "time">): Groups {
-  const groups: Groups = { overdue: [], due_today: [], next_7_days: [], later: [], no_date: [], done_recently: [] };
-  for (const a of items) {
-    if (a.status === "done") groups.done_recently.push(a);
-    else if (!a.due_date) groups.no_date.push(a);
-    else if (a.due_date < ctx.today || (a.due_date === ctx.today && a.due_time !== null && a.due_time < ctx.time)) groups.overdue.push(a);
-    else if (a.due_date === ctx.today) groups.due_today.push(a);
-    else if (daysFrom(ctx.today, a.due_date) <= 7) groups.next_7_days.push(a);
-    else groups.later.push(a);
-  }
-  const byDue = (a: SnapAssignment, b: SnapAssignment) =>
-    (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999") || (a.due_time ?? "99").localeCompare(b.due_time ?? "99");
-  for (const list of Object.values(groups)) list.sort(byDue);
-  return groups;
-}
-
-function brief(a: SnapAssignment) {
-  return {
-    id: a.id,
-    title: a.title,
-    course: a.course,
-    kind: a.kind,
-    due: dueWords(a.due_date, a.due_time),
-    estimate_min: a.estimate_min,
-    status: a.status,
-    notes: a.notes,
-  };
-}
-
 const proposed = (what: string) => `Shown to the student as a card to confirm: ${what}. Nothing changes unless they press Confirm, so do not say it is done.`;
 
 export function assistantTools(snapshot: Snapshot, ctx: AssistantContext, emit: Emit) {
-  const status = (text: string) => emit({ type: "status", text });
   const propose = (proposal: Proposal) => emit({ type: "proposal", id: randomUUID(), proposal });
   const byId = new Map(snapshot.assignments.map((a) => [a.id, a]));
 
@@ -99,65 +36,7 @@ export function assistantTools(snapshot: Snapshot, ctx: AssistantContext, emit: 
   }
 
   return [
-    betaZodTool({
-      name: "get_homework",
-      description:
-        "The student's homework, tests, quizzes, projects and reading, grouped as overdue, due today, next 7 days, later and no date, each with its id, course, due time, estimate and notes. Also their course names.",
-      inputSchema: z.object({
-        include_done: z.boolean().optional().describe("Also list what they finished in the last two weeks"),
-      }),
-      eager_input_streaming: true,
-      run: async ({ include_done }) => {
-        status("Looking at your homework");
-        const g = groupHomework(snapshot.assignments, ctx);
-        return json({
-          overdue: g.overdue.map(brief),
-          due_today: g.due_today.map(brief),
-          next_7_days: g.next_7_days.map(brief),
-          later: g.later.map(brief),
-          no_date: g.no_date.map(brief),
-          done_recently: include_done ? g.done_recently.map(brief) : undefined,
-          courses: snapshot.courses.map((c) => `${c.name} (${c.code})`),
-        });
-      },
-    }),
-
-    betaZodTool({
-      name: "get_habits_and_goals",
-      description: "The student's habits (which are due and done today, and their streaks) and their long-term goals (progress, deadline and whether they are on track).",
-      inputSchema: z.object({}),
-      eager_input_streaming: true,
-      run: async () => {
-        status("Looking at your habits and goals");
-        return json({ habits: snapshot.habits, goals: snapshot.goals });
-      },
-    }),
-
-    betaZodTool({
-      name: "get_campus_xp",
-      description:
-        "The student's Campus XP, worked out on their device from the work they put in, never from grades: level, XP to the next level, XP this week, how many days in a row they have earned some, this week's three challenges with progress, the badges earned and the three closest to being earned.",
-      inputSchema: z.object({}),
-      eager_input_streaming: true,
-      run: async () => {
-        status("Looking at your Campus XP");
-        return json(snapshot.xp ?? { unavailable: "Campus XP was not sent with this question. Ask the student to reload the app." });
-      },
-    }),
-
-    betaZodTool({
-      name: "get_decks",
-      description:
-        "The student's flashcard decks, with ids, card counts, how many cards are due for review, how well the deck is known (known: average chance of recall, 0 to 1) and the test each is for.",
-      inputSchema: z.object({}),
-      eager_input_streaming: true,
-      run: async () => {
-        status("Looking at your flashcards");
-        return json({
-          decks: snapshot.decks.map((d) => ({ ...d, test: d.assignment_id ? (byId.get(d.assignment_id)?.title ?? null) : null })),
-        });
-      },
-    }),
+    ...readTools(snapshot, ctx, emit),
 
     betaZodTool({
       name: "propose_assignments",
@@ -227,7 +106,7 @@ export function assistantTools(snapshot: Snapshot, ctx: AssistantContext, emit: 
     betaZodTool({
       name: "propose_flashcards",
       description:
-        "Proposes saving a deck of flashcards you wrote on a topic: one idea per card, a short question, a short answer and three plausible wrong answers. Optionally for one of their courses and a test (its id). They confirm first.",
+        "Proposes saving a new deck of flashcards you wrote on a topic: one idea per card, a short question, a short answer and three plausible wrong answers. Optionally for one of their courses and a test (its id). To add cards to a deck they already have, use propose_study. They confirm first.",
       inputSchema: z.object({
         title: z.string().min(1).max(80),
         course: z.string().max(80).nullable(),
@@ -242,6 +121,8 @@ export function assistantTools(snapshot: Snapshot, ctx: AssistantContext, emit: 
         return proposed(`save ${cards.length} flashcards as "${title}"`);
       },
     }),
+
+    ...changeTools(snapshot, ctx, emit),
 
     betaZodTool({
       name: "open_quiz",

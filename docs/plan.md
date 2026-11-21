@@ -365,7 +365,30 @@ Points for the work put in, never for grades, worked out on the device from the 
 - Responses stream.
 - Flashcards and quizzes use structured output checked against a Zod schema, so the app always receives valid cards.
 - The assistant acts through tools, which are our own domain functions. Read tools and write tools are separate. **Every write is shown to the student for confirmation first.**
-- The student's work lives in their browser, so each question carries a small snapshot of it (open homework and the last two weeks' finished work, course names, habits, goals, decks, and their Campus XP in a few numbers; never their name or school). The read tools answer from that snapshot, so only what the model asks for reaches it. The write tools change nothing: each sends the panel a proposal, and only the student's Confirm changes their data, with Undo after.
+- The student's work lives in their browser, so each question carries a snapshot of all of it. Changed 2026-11-20 at Julian's request ("it's supposed to know everything and be able to do anything"): until then it carried open homework, two weeks of finished work and a few numbers, and never the student's name, so the assistant had to say it could not see their sleep, workouts or history. Now it carries:
+  - the name and school they gave, and their courses
+  - every assignment, open and finished, with notes
+  - habits, and every day each was done in the last year
+  - goals going and reached, with their steps and each update to their value
+  - every deck with every card, and the reviews and quiz scores
+  - focus sessions, including one running now
+  - every night of sleep logged
+  - every workout with its sets, with routines and bests
+  - Campus XP with every badge and challenge, and the day each was earned
+
+  Read tools for each area (and a search across everything) answer from the snapshot, recent history by default and any range when asked, so only what the model asks for reaches it. A very full device's snapshot drops its oldest detail first to stay under the 4.5 MB a request may carry.
+- The write tools change nothing: each sends the panel a proposal, and only the student's Confirm changes their data, with Undo after. Since 2026-11-20 the assistant can propose any change the screens can make:
+  - homework: add, change, finish, mark not done, remove; save steps
+  - courses
+  - habits and their ticks (today and the 13 days before)
+  - goals and their steps and values
+  - new decks, and adding, editing or removing cards and decks
+  - the focus timer
+  - sleep
+  - workouts and routines
+  - name, school and weight unit
+
+  Anything beyond homework and new decks is one card of plain-language lines carrying typed changes. On Confirm, the device makes all of them in one transaction or none of them, by the same rules as the screens: a habit ticked once a day, one sleep log a night, a goal's value kept for its chart, one timer and one workout going at a time. Each change keeps what it replaced, for Undo.
 - Model, decided by Julian in Milestone 5: `claude-opus-5-5` at low effort ($4 in / $20 out per million tokens, checked 2026-11-17), with the API's automatic fallback to another model if a safety check declines by mistake. `claude-haiku-5-5` ($0.10 / $0.50) stays the option if volume makes cost the constraint.
 - The instructions and the tool list are the same for every student, so they are cached for an hour as one shared start. Measured: about 2 cents for a follow-up question, about 4 for the first in an hour, and about 2 cents for a set of flashcards from a page of notes.
 - The provider interface is not built yet: the two routes call Claude directly. It comes when a second model is actually needed.
