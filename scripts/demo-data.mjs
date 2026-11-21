@@ -261,6 +261,12 @@ export function demoSeedScript() {
 export function demoChatScript() {
   const id = (n) => `00000000-0000-4000-8000-00000000000${n}`;
   const message = (n, role, text, proposals = []) => ({ id: id(n), role, text, proposals, opens: [], status: null, error: null, pending: false });
+  const pad = (n) => String(n).padStart(2, "0");
+  const local = (offset) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
   const messages = [
     message(1, "user", "Plan my evening."),
     message(
@@ -286,6 +292,27 @@ export function demoChatScript() {
             { text: "Outline: thesis, three body paragraphs, conclusion", minutes: 20 },
             { text: "Write the body paragraphs", minutes: 45 },
             { text: "Write the intro and conclusion, then reread", minutes: 15 },
+          ],
+        },
+      },
+    ]),
+    message(6, "user", "Slept 10:45 to 6:50, it was good. Tick off reading and put $20 in the laptop fund."),
+    message(7, "assistant", "All three are on one card for you to confirm.", [
+      {
+        id: id(8),
+        state: "waiting",
+        label: null,
+        undo: null,
+        error: null,
+        proposal: {
+          kind: "records",
+          title: "Make these 3 changes?",
+          done: "Made 3 changes",
+          lines: ["Log last night: 10:45 PM to 6:50 AM, 8h 5m, Good", "Tick off “Read 20 minutes” for today", "“Save for a laptop”: add $20, making $430 of $800"],
+          ops: [
+            { op: "log-sleep", night: local(-1), bed_at: "22:45", wake_at: "06:50", quality: 4 },
+            { op: "tick-habit", habit_id: "h-read", date: local(0), done: true },
+            { op: "change-goal", id: "g-laptop", add: 20 },
           ],
         },
       },
