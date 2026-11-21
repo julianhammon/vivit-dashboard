@@ -336,6 +336,8 @@ function proposalTitle(p: Proposal): string {
       return `Save these steps to “${p.title}”?`;
     case "add-deck":
       return `Save ${p.cards.length} flashcards as “${p.title}”?`;
+    case "records":
+      return p.title;
   }
 }
 
@@ -419,6 +421,17 @@ function ProposalBody({ p }: { p: Proposal }) {
           {p.cards.length > 3 && <p className="mt-1.5 text-[12px] text-ink-3">And {p.cards.length - 3} more. Check them in Study once saved.</p>}
         </>
       );
+    case "records":
+      // A single change is the card's title already; several are listed.
+      return p.lines.length > 1 ? (
+        <ul className="mt-1.5 grid gap-1">
+          {p.lines.map((text, i) => (
+            <li key={i} className={cn(line, "text-ink")}>
+              {text}
+            </li>
+          ))}
+        </ul>
+      ) : null;
   }
 }
 
@@ -587,7 +600,7 @@ function Composer({ disabled }: { disabled: boolean }) {
         )}
       </div>
       <p className="mt-1.5 text-[10.5px] leading-snug text-ink-3 pointer-coarse:text-[11.5px]">
-        AI can make mistakes; check what it says. Your question and the schoolwork it needs go to Claude, by Anthropic, to answer it. Nothing you write is kept on a server.
+        AI can make mistakes; check what it says. Your question and whatever it looks up here to answer it go to Claude, by Anthropic. Nothing you write is kept on a server.
       </p>
     </form>
   );

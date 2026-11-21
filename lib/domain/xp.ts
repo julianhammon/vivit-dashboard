@@ -547,6 +547,23 @@ export function xpSummary(report: XpReport) {
   };
 }
 
+/** "335 of 1,000": how far a badge has got. */
+function badgeProgress(b: BadgeState): string {
+  return `${Math.min(b.value, b.badge.target).toLocaleString("en-US")} of ${b.badge.target.toLocaleString("en-US")}`;
+}
+
+/** The rest of Campus XP, for the assistant: today, the weeks, where the XP came from, every badge, and what was earned when. */
+export function xpDetail(report: XpReport) {
+  return {
+    today_xp: report.todayXp,
+    best_streak: report.bestStreak,
+    week_sources: report.weekSources.map((s) => ({ source: SOURCE_LABEL[s.source], points: s.points })),
+    weeks: report.weeks.map((w) => ({ monday: w.monday, points: w.points, challenges: w.challenges })),
+    badges: report.badges.map((b) => ({ title: b.badge.title, how: b.badge.description, progress: badgeProgress(b), earned_on: b.earnedOn })),
+    earned: report.earned.slice(0, 300).map((e) => ({ title: e.title.slice(0, 80), kind: e.kind, on: e.on })),
+  };
+}
+
 // ── News ──────────────────────────────────────────────────────────────────
 
 /** What this device has already told the student about. */

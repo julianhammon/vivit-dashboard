@@ -2,9 +2,12 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // The assistant, end to end in a browser, with the AI's answers stood in for
 // at the network: the access code (and a wrong one), what a question carries
-// (a snapshot of the work, never the student's name), proposals that change
-// nothing until Confirm, Undo, Not now, refusals, the conversation surviving a
-// reload, and asking from the command palette. No real AI calls, no cost.
+// (everything on the device: homework, habits and their days, goals, every
+// card, sleep, workouts, the name), proposals that change nothing until
+// Confirm, one card changing things all over the app and Undo taking it all
+// back, a card that no longer fits changing nothing, Not now, refusals, the
+// conversation surviving a reload, and asking from the command palette. No
+// real AI calls, no cost.
 
 // The AI's answers are stood in for at the network. Once the app's service worker
 // controls a page, Playwright cannot always see its requests, so these tests run
@@ -93,13 +96,61 @@ async function turnOn(panel: Locator, code = CODE) {
   await panel.getByRole("button", { name: "Turn on" }).click();
 }
 
+type Row = Record<string, unknown>;
 type Body = {
   code: string;
   device: string;
   messages: { role: string; content: string }[];
   context: { today: string; focus: string | null };
-  snapshot: { assignments: { id: string; title: string }[]; xp?: { level: number; total_xp: number; challenges: { title: string; progress: string; done: boolean }[] } };
+  snapshot: {
+    profile?: Row;
+    assignments: { id: string; title: string }[];
+    habits: Row[];
+    goals: Row[];
+    decks: (Row & { card_list?: Row[] })[];
+    sleep?: Row[];
+    workouts?: Row[];
+    xp?: { level: number; total_xp: number; challenges: { title: string; progress: string; done: boolean }[] };
+  };
 };
+
+/** Puts records straight into the app's database, the way history builds up over days. */
+async function seed(page: Page, stores: Record<string, object[]>) {
+  await page.evaluate(async (stores) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("vivit");
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    const tx = db.transaction(Object.keys(stores), "readwrite");
+    for (const [store, rows] of Object.entries(stores)) for (const row of rows) tx.objectStore(store).put(row);
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  }, stores);
+}
+
+/** Every row of one store, straight from the browser's database. */
+async function all(page: Page, store: string): Promise<Row[]> {
+  return page.evaluate(async (name) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("vivit");
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    const rows = await new Promise<Record<string, unknown>[]>((resolve) => {
+      const get = db.transaction(name).objectStore(name).getAll();
+      get.onsuccess = () => resolve(get.result as Record<string, unknown>[]);
+    });
+    db.close();
+    return rows;
+  }, store);
+}
+
+const habit = { id: "h-read", name: "Read 20 minutes", days: 127, position: 0 };
+const laptop = { id: "g-laptop", title: "Laptop", measure: "money", exercise: null, unit: null, start_value: 0, target_value: 800, current_value: 120, deadline: null, note: null, achieved_at: null };
 type Answer = { status: number; json: unknown } | { events: object[] };
 
 /** Stands in for the AI: each request gets the next answer. Returns the requests made. */
@@ -181,9 +232,9 @@ test("the assistant asks for the access code once, and asks again after a wrong 
   expect(sent.code).toBe(CODE);
   expect(sent.device).toMatch(/^[0-9a-f-]{36}$/);
   expect(sent.messages.at(-1)?.content).toMatch(/^\[\w+day \d{4}-\d{2}-\d{2}, \d{2}:\d{2} .*\]\nWhat is due this week\?$/);
-  // The work goes with the question; the student's name does not.
+  // Everything on the device goes with the question, the name they gave included.
   expect(sent.snapshot.assignments.map((a) => a.title)).toContain("Essay draft: Reconstruction");
-  expect(JSON.stringify(sent)).not.toContain("Tester");
+  expect(sent.snapshot.profile).toMatchObject({ name: "Tester", weight_unit: "lb" });
   // So does Campus XP, in a few numbers: nothing finished yet, and this week's three challenges.
   expect(sent.snapshot.xp).toMatchObject({ level: 1, total_xp: 0 });
   expect(sent.snapshot.xp?.challenges).toHaveLength(3);
@@ -221,6 +272,157 @@ test("a proposed change waits for Confirm, and Undo takes it back", async ({ pag
   await done.getByRole("button", { name: "Undo" }).click();
   await expect(panel.locator('[data-proposal="undone"]')).toContainText("Undone");
   expect(await assignmentsTitled(page, "Unit 3 test")).toEqual([{ deleted: true, kind: "test", due_date: day(3) }]);
+});
+
+test("a question carries everything on the device: sleep, workouts, every day a habit was done, every card, goals", async ({ page }) => {
+  await setUp(page);
+  const stamp = new Date().toISOString();
+  const started = new Date();
+  started.setDate(started.getDate() - 1);
+  started.setHours(17, 0, 0, 0);
+  await seed(page, {
+    habits: [{ ...habit, ...record() }],
+    habit_checks: [
+      { habit_id: "h-read", checked_on: day(-2), ...record() },
+      { habit_id: "h-read", checked_on: day(-1), ...record() },
+    ],
+    goals: [{ ...laptop, ...record() }],
+    goal_entries: [{ id: "e-1", goal_id: "g-laptop", value: 120, at: stamp, ...record() }],
+    decks: [{ id: "d-spa", title: "Spanish verbs", course_id: null, assignment_id: null, position: 0, ...record() }],
+    cards: [
+      {
+        id: "k-ser",
+        deck_id: "d-spa",
+        front: "ser",
+        back: "to be",
+        distractors: [],
+        position: 0,
+        due: stamp,
+        stability: 0,
+        difficulty: 0,
+        elapsed_days: 0,
+        scheduled_days: 0,
+        learning_steps: 0,
+        reps: 0,
+        lapses: 0,
+        state: 0,
+        last_review: null,
+        ...record(),
+      },
+    ],
+    sleep_logs: [{ id: "n-1", night: day(-1), bed_at: "22:45", wake_at: "06:50", minutes: 485, quality: 4, ...record() }],
+    workouts: [{ id: "w-1", name: "Push day", started_at: started.toISOString(), ended_at: new Date(started.getTime() + 45 * 60_000).toISOString(), notes: null, routine_id: null, ...record() }],
+    workout_sets: [{ id: "set-1", workout_id: "w-1", exercise: "Bench press", exercise_position: 0, set_number: 1, reps: 8, weight_kg: 61.23, duration_s: null, distance_m: null, done: true, ...record() }],
+  });
+  const seen = await fakeAssistant(page, () => say("You slept 8h 5m last night."));
+  const panel = await openAssistant(page);
+  await turnOn(panel);
+  await ask(panel, "How did I sleep, and how is my bench going?");
+  await expect(panel.locator("[data-reply]").last()).toContainText("8h 5m");
+
+  const s = seen[0].snapshot;
+  expect(s.sleep).toEqual([{ night: day(-1), bed_at: "22:45", wake_at: "06:50", minutes: 485, quality: 4 }]);
+  // Weights are kept in kilograms and sent in the student's unit.
+  expect(s.workouts?.[0]).toMatchObject({ name: "Push day", minutes: 45, going: false, sets: [{ exercise: "Bench press", set: 1, reps: 8, weight: 135, done: true }] });
+  expect(s.habits[0]).toMatchObject({ name: "Read 20 minutes", mask: 127, done_on: [day(-2), day(-1)] });
+  expect(s.decks[0].card_list).toEqual([expect.objectContaining({ id: "k-ser", front: "ser", back: "to be", state: "new" })]);
+  expect(s.goals[0]).toMatchObject({ title: "Laptop", measure: "money", current: 120, target: 800, history: [{ value: 120 }] });
+});
+
+test("one card can change things all over the app: Confirm makes every change, and Undo takes them all back", async ({ page }) => {
+  await setUp(page);
+  const earlier = new Date(Date.now() - 86_400_000).toISOString();
+  await seed(page, {
+    habits: [{ ...habit, ...record() }],
+    goals: [{ ...laptop, ...record(), updated_at: earlier }],
+  });
+  await fakeAssistant(page, () => ({
+    events: [
+      { type: "text", text: "Here you go." },
+      {
+        type: "proposal",
+        id: "p-r",
+        proposal: {
+          kind: "records",
+          title: "Make these 4 changes?",
+          done: "Made 4 changes",
+          lines: [
+            "Log last night: 10:45 PM to 6:50 AM, 8h 5m, Good",
+            "Tick off “Read 20 minutes” for today",
+            "“Laptop”: add $20, making $140 of $800",
+            "Start a 25-minute focus timer for “Essay draft: Reconstruction”",
+          ],
+          ops: [
+            { op: "log-sleep", night: day(-1), bed_at: "22:45", wake_at: "06:50", quality: 4 },
+            { op: "tick-habit", habit_id: "h-read", date: day(0), done: true },
+            { op: "change-goal", id: "g-laptop", add: 20 },
+            { op: "start-focus", minutes: 25, label: "Essay draft: Reconstruction", assignment_id: "a-essay", deck_id: null },
+          ],
+        },
+      },
+      { type: "done" },
+    ],
+  }));
+  const panel = await openAssistant(page);
+  await turnOn(panel);
+  await ask(panel, "Log my sleep, tick off reading, add $20 to the laptop fund and start a timer for the essay");
+
+  const card = panel.locator('[data-proposal="waiting"]');
+  await expect(card).toContainText("Make these 4 changes?");
+  await expect(card).toContainText("Log last night: 10:45 PM to 6:50 AM, 8h 5m, Good");
+  await expect(card).toContainText("“Laptop”: add $20, making $140 of $800");
+  // Nothing changes before Confirm.
+  expect(await all(page, "sleep_logs")).toEqual([]);
+  expect(await all(page, "focus_sessions")).toEqual([]);
+
+  await card.getByRole("button", { name: "Confirm" }).click();
+  const done = panel.locator('[data-proposal="done"]');
+  await expect(done).toContainText("Made 4 changes");
+  expect(await all(page, "sleep_logs")).toEqual([expect.objectContaining({ night: day(-1), bed_at: "22:45", wake_at: "06:50", minutes: 485, quality: 4, deleted_at: null })]);
+  expect(await all(page, "habit_checks")).toEqual([expect.objectContaining({ habit_id: "h-read", checked_on: day(0), deleted_at: null })]);
+  expect((await all(page, "goals"))[0]).toMatchObject({ current_value: 140 });
+  // The old value is kept first, then the new one, for the savings chart.
+  expect((await all(page, "goal_entries")).map((e) => e.value).sort()).toEqual([120, 140]);
+  expect(await all(page, "focus_sessions")).toEqual([expect.objectContaining({ kind: "focus", minutes: 25, label: "Essay draft: Reconstruction", assignment_id: "a-essay", stopped_at: null, deleted_at: null })]);
+
+  await done.getByRole("button", { name: "Undo" }).click();
+  await expect(panel.locator('[data-proposal="undone"]')).toContainText("Undone");
+  expect((await all(page, "sleep_logs"))[0].deleted_at).not.toBeNull();
+  expect((await all(page, "habit_checks"))[0].deleted_at).not.toBeNull();
+  expect((await all(page, "goals"))[0]).toMatchObject({ current_value: 120 });
+  expect((await all(page, "goal_entries")).every((e) => e.deleted_at !== null)).toBe(true);
+  expect((await all(page, "focus_sessions"))[0].deleted_at).not.toBeNull();
+});
+
+test("a card that no longer fits changes nothing at all, and says why", async ({ page }) => {
+  await setUp(page);
+  await fakeAssistant(page, () => ({
+    events: [
+      {
+        type: "proposal",
+        id: "p-x",
+        proposal: {
+          kind: "records",
+          title: "Make these 2 changes?",
+          done: "Made 2 changes",
+          lines: ["Log last night: 11:00 PM to 7:00 AM, 8h", "Tick off “Stretch” for today"],
+          ops: [
+            { op: "log-sleep", night: day(-1), bed_at: "23:00", wake_at: "07:00", quality: null },
+            { op: "tick-habit", habit_id: "h-gone", date: day(0), done: true },
+          ],
+        },
+      },
+      { type: "done" },
+    ],
+  }));
+  const panel = await openAssistant(page);
+  await turnOn(panel);
+  await ask(panel, "Log my sleep and tick off stretching");
+  const card = panel.locator('[data-proposal="waiting"]');
+  await card.getByRole("button", { name: "Confirm" }).click();
+  await expect(card.getByRole("alert")).toHaveText("That habit is not here any more.");
+  // All or nothing: the night was not logged either.
+  expect(await all(page, "sleep_logs")).toEqual([]);
 });
 
 test("Not now leaves the work as it was", async ({ page }) => {

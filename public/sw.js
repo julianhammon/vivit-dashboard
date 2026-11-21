@@ -7,7 +7,7 @@
 
 // Each release saves its pages afresh: a new RELEASE changes this file, so an
 // installed app fetches it again, saves the views below, and drops the old copies.
-const RELEASE = "0.8.0";
+const RELEASE = "0.8.1";
 const VERSION = "v2";
 const PAGES = `vivit-pages-${VERSION}-${RELEASE}`;
 const STATIC = `vivit-static-${VERSION}`;

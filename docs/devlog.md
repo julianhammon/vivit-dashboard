@@ -483,3 +483,93 @@ On a phone: [Today's card](screenshots/m8-today-phone.png), [the badges](screens
 ### Next
 
 Milestones 1 to 8 are the personal dashboard in the plan, and they are done. Milestones 9 to 11 need the school: accounts and sync, then shared XP and Campus Social, then the school's own systems.
+
+---
+
+## 2026-11-20 · The assistant knows everything on the device
+
+**Goal for the session:** Julian found the assistant saying it could not read some of his data: "it's supposed to know everything and be able to do anything." Give it every record on the device, and let it propose any change the app can make.
+
+### What was found
+
+Each question carried only a narrow snapshot of the work:
+
+- open homework and two weeks of finished work
+- today's habits and open goals
+- how many cards each deck has
+- a few XP numbers
+
+It never saw sleep, workouts, focus sessions, quiz scores, the cards themselves, a habit's or a goal's history, or the student's name. Its instructions listed what it could see, so it was right to say it could not see the rest. It could propose five kinds of change: add, change and finish homework, save steps, and save a new deck.
+
+### What was done
+
+- **It knows everything.** Each question now carries the whole device:
+  - the name and school, and the courses
+  - every assignment, open and finished
+  - habits and every day each was done in the last year
+  - goals going and reached, with their steps and each change to their value
+  - every deck with every card, and the reviews and quiz scores
+  - focus sessions, including one running now
+  - every night of sleep
+  - every workout with its sets, plus routines and personal bests
+  - Campus XP with every badge and challenge, and the day each was earned
+- **Tools to read it.** There is a first look at everything, and one tool for each area:
+  - homework, including finished work from any date back
+  - habits, over any stretch of days
+  - goals
+  - decks, and the cards in a deck
+  - study history, day by day
+  - sleep
+  - workouts
+  - Campus XP
+
+  A search covers all of it. Each tool returns only its own area, recent by default and any range when asked, so a question about sleep shows Claude the nights, not the homework.
+- **It can do anything the app does**, still only by proposing:
+  - homework marked not done or removed
+  - courses added, renamed or removed
+  - habits added, changed or removed, and ticked off or taken back for today or the 13 days before
+  - goals added, changed, updated (money added to savings, a new count), marked reached or removed, and their steps added, ticked off or removed
+  - cards added to a deck, edited or removed, and decks renamed, linked to a course or test, or removed
+  - the focus timer started or stopped
+  - a night's sleep logged, changed or removed
+  - workouts logged with their sets, started from a routine or deleted, and routines saved or removed
+  - the name, school and weight unit
+- **One card, all or nothing.** A card lists each change in plain words, like "Log last night: 10:45 PM to 6:50 AM, 8h 5m, Good". Confirm makes every change together in one transaction. If anything on the card has gone in the meantime, nothing changes, and the card says what. Undo puts every change back.
+- **The same rules as the screens:**
+  - a habit is ticked once a day
+  - each night has one sleep log
+  - a goal's old value is kept before its new one, for the savings chart
+  - one focus timer and one workout go at a time
+  - weights are stored in kilograms and spoken of in the student's unit
+- **It knows the app**, so it can say where things are and how to put VIVIT on a phone.
+- **Plain about what goes to Claude.** Settings and the assistant panel say so: the question, and whatever the assistant looks up to answer it.
+- Version 0.8.1.
+
+### Decisions, and why
+
+| Decision | Why |
+|---|---|
+| Send everything, let the tools pick | Nothing on the device is out of reach, but Claude reads only what a question needs, so most answers stay quick and cheap. |
+| The name goes with the question now | It was left out on purpose until now. Julian asked for the assistant to know everything, and the name is the one the student chose to be called by. Settings says it is sent. |
+| Every change still waits for Confirm | "Able to do anything" is about reach, not about acting alone. The plan's rule that the AI never changes data without the student's press stays, and so does Undo. |
+| One kind of card for every other change | A separate card for each kind of change would have meant some twenty-five near copies of the same code. One card of plain lines carrying typed changes works the same way on screen, in what the assistant remembers of the chat, and for Undo. |
+| All or nothing | A card that logs sleep and ticks a habit should not half happen because the habit was removed in the meantime. |
+| A phone on yesterday's version still gets answers | Everything new in the snapshot is optional on the server, so an app that has not updated yet keeps working. |
+
+### What was learned
+
+- The fix had to be on both sides: sending the data, and telling the assistant what it now has. With only the data, it would still have said it could not see things.
+- Undo works on a ticked habit that had been unticked before. A habit's tick is one row per habit per day, so taking a tick back and ticking again reuses the same row. The card keeps that row's old "removed" mark, and Undo puts it back.
+
+### Checked
+
+| Check | Result |
+|---|---|
+| Type check, lint | Pass |
+| Unit tests | 191 passing; 15 new: every read tool reaches its area, and every kind of change comes back as one card in plain words, or as the reason there is none |
+| Browser tests, local production build | 104 passing at phone and laptop size, 2 skipped (the palette shortcut on a phone); 6 new: a question carries everything on the device, one card changes sleep, a habit, savings and the timer and Undo takes it all back, and a card that no longer fits changes nothing |
+| The real assistant, through a local server | Asked about sleep and the bench press, it read both and answered with the right nights and sets. Asked to log a night, tick a habit, add $20 to savings and start a timer, it made one correct card for each. The first time it wrote "I need habit and goal ids." in the chat; after a line was added to its instructions, the second time it did not. |
+
+### Next
+
+Nothing new: Milestones 9 to 11 still wait for the school.

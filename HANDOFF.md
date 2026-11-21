@@ -9,7 +9,7 @@
 | **What** | A student life dashboard for Centennial Academy, built as a school project in visible, recorded steps. Phone-first, installs to the Home Screen, works offline. |
 | **Repository** | `julianhammon/vivit-dashboard` (private), default branch `main` |
 | **Live** | https://vivit-dashboard.vercel.app (unlisted, and kept out of search engines) |
-| **Version** | `v0.8.0`, Milestone 8 (Campus XP), released 2026-11-19. Milestones 0 to 8 are done. |
+| **Version** | `v0.8.1`, released 2026-11-20: Milestone 8 (Campus XP), plus an assistant that reads everything on the device and can propose any change the app can make. Milestones 0 to 8 are done. |
 | **Blocked on** | The school's sign-off, for Milestones 9 to 11. Nothing else is open or half-done. |
 | **Scheduled jobs** | None |
 | **Owner** | Julian Hammon (GitHub `julianhammon`). Change things only as he directs. |
@@ -32,7 +32,12 @@ The brief: view homework, add and complete assignments, see what needs attention
 How it works, in short:
 
 - **No accounts and no server database.** Everything a student enters lives in their own browser, in an IndexedDB database called `vivit` (Dexie, schema version 5).
-- **The server runs only two AI routes:** `/api/assistant` (the chat, streamed) and `/api/study/cards` (flashcards from notes). The browser sends a snapshot of the student's own data with each question. The server keeps nothing but usage counts.
+- **The server runs only two AI routes:** `/api/assistant` (the chat, streamed) and `/api/study/cards` (flashcards from notes). The server keeps nothing but usage counts.
+- **The assistant knows everything and can do anything** (since v0.8.1, at Julian's request):
+  - Each question carries a snapshot of the whole device, built in `lib/assistant/snapshot.ts`.
+  - Read tools (`read-tools.ts`) return only the area a question needs.
+  - Change tools (`change-tools.ts`) only propose. Every change is a card the student confirms; Confirm runs all of it or none (`records.ts`), and Undo puts it back.
+  - Fields added to the snapshot are optional on the server (`protocol.ts`), so a phone on an older version keeps working.
 - **Model:** `claude-opus-5-5` at effort low, with the server-side fallback beta (`lib/ai/pricing.ts` and the two routes).
 - **Campus Social** (`/social`) is a "coming soon" page for Milestone 10.
 
@@ -169,6 +174,11 @@ The progression is assessed, so the record matters as much as the code.
   - XP is never stored. `lib/domain/xp.ts` works it out from the records.
 - **AI:**
   - The assistant's write tools only propose. Nothing changes until the student taps Confirm, and Undo follows.
+  - A new kind of change needs three pieces:
+    - an op in `Op` in `lib/assistant/protocol.ts`
+    - the tool that proposes it, in `lib/assistant/change-tools.ts`
+    - what the device does on Confirm, in `lib/assistant/records.ts`, following the screen's own rules
+  - When the app gains a new kind of record, add it to the snapshot and to a read tool too, or the assistant cannot see it.
   - Keep `zod` out of the client bundle.
 - **Next.js 16** is not the Next.js you may know. Read the guide in `node_modules/next/dist/docs/` before writing Next code (see `AGENTS.md`).
 - **Words:** the docs and screens use plain, everyday words. Follow the README and the devlog.
@@ -220,7 +230,7 @@ Run `npm install`, then the commands in the README's table. Notes for a Linux ma
 | `components/` | One folder per area. `shell/` is the app frame, `charts/` the hand-built SVG charts, `ui/` the shadcn (Base UI) parts. |
 | `lib/domain/` | The rules, in plain TypeScript, with their unit tests |
 | `lib/data/` | The Dexie database and the shared live queries |
-| `lib/assistant/` | The assistant's protocol, snapshot, tools, prompt and proposals |
+| `lib/assistant/` | The assistant. `protocol.ts` is what a question carries and what a card holds. `snapshot.ts` builds the device's snapshot. The tools are in `read-tools.ts`, `change-tools.ts` and `tools.ts` (the list). `records.ts` and `proposals.ts` run a confirmed card and its Undo. `prompt.ts` holds the instructions. |
 | `lib/server/usage.ts` | Access codes, daily limits and the monthly cap |
 | `lib/ai/pricing.ts` | The model, and what it costs |
 | `e2e/` | Browser tests, one file per area |
