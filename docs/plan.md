@@ -397,7 +397,7 @@ Points for the work put in, never for grades, worked out on the device from the 
 
 The site is public, has no accounts, and every AI request is paid for by the project's Anthropic key. So, decided by Julian in Milestone 5:
 
-- **Access code.** The AI needs a code, typed once per device. Codes live in `ASSISTANT_CODES` on the server (comma-separated, so a code can be replaced without breaking the others).
+- **Access code.** Every AI request carries a code. Since 2026-12-08, at Julian's request, every device has one built into the app, so the AI works for anyone who opens it, with nothing to type. Setting `ASSISTANT_OPEN=off` on the server stops accepting it and goes back to codes that are handed out, which live in `ASSISTANT_CODES` (comma-separated, so a code can be replaced without breaking the others).
 - **Limits.** 40 AI requests per device per day (`ASSISTANT_DAILY_LIMIT`), 150 per network address per day, and 20 wrong codes per address per day.
 - **Monthly cap.** $10 a month (`ASSISTANT_MONTHLY_CAP_USD`). Each answer's cost is worked out from the token counts the API reports and added to the month's total; once the cap is reached, the AI pauses until the 1st.
 - **Where the counts live.** Upstash Redis, through the Vercel Marketplace. It holds counts only: device ids, hashed network addresses and dollars. Nothing a student writes is stored on a server.
@@ -408,7 +408,7 @@ The site is public, has no accounts, and every AI request is paid for by the pro
 - Never changes data without confirmation.
 - A small fixed test set, built from open datasets, checks flashcard and quiz quality before the feature ships. Built in Milestone 5: `scripts/check-cards.mjs` runs flashcards from notes on five Wikipedia paragraphs from SQuAD and checks them by fixed rules (all five pass).
 - The assistant's instructions keep it to schoolwork: it explains and outlines rather than writing graded work, asks for no personal details, and points a student who is unsafe or thinking of hurting themselves to a trusted adult and the 988 line.
-- Moderation and reporting are in place before any release beyond the project team. Until then, the access code keeps the AI to the people it is given to.
+- Moderation and reporting are in place before any release beyond the project team. Until 2026-12-08 an access code kept the AI to the people it was given to. Since then it is open to anyone with the address, held by the daily limits and the monthly cap, and the site stays unlisted.
 
 ### The path to MCP
 

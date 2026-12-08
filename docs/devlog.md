@@ -579,3 +579,47 @@ It never saw sleep, workouts, focus sessions, quiz scores, the cards themselves,
 ### Next
 
 Nothing new: Milestones 9 to 11 still wait for the school.
+
+---
+
+## 2026-12-08 · The AI for everyone
+
+**Goal for the session:** Julian presented the project to the class today, and asked for all users to have an AI access code.
+
+### What was done
+
+- **No code to type.** Every device now starts with an access code built into the app, so the assistant and flashcards from notes work for anyone who opens it. Until now each device had to be given a code.
+- **The cost guards did not change**, and are all on the server:
+  - 40 requests a device a day
+  - 150 requests a network a day
+  - the $10 monthly cap, after which the AI pauses until the 1st
+- **A switch to go back.** Setting `ASSISTANT_OPEN=off` on the server stops accepting the built-in code, and the app asks for a handed-out code again. Codes already typed in keep working either way.
+- **A presentation of the project**, for the class: nine slides, driven from a presenter window that controls the screen. It is kept outside the repository.
+- Version 0.8.2. Pull request [#20](https://github.com/julianhammon/vivit-dashboard/pull/20), release v0.8.2.
+
+### Decisions, and why
+
+| Decision | Why |
+|---|---|
+| The code is built in, not removed | The server still checks a code on every request. Going back to handed-out codes is one setting, with no new release. |
+| The limits stay as they were | With the code public, the daily limits and the monthly cap are what protect the budget. $0.14 of the month's $10 had been used when it opened. |
+| The site stays unlisted | Open AI does not change the question of the seal. The address is still kept out of search engines. |
+
+### What was learned
+
+- The count of wrong codes is kept for each network, and stops a network after 20 in a day. If the built-in code is ever switched off, every device's first request would carry it, and a classroom on one network would lock itself out in minutes. So a refusal of the built-in code is not counted as a wrong guess.
+
+### Checked
+
+| Check | Result |
+|---|---|
+| Type check, lint | Pass |
+| Unit tests | 194 passing; 3 new, on what the server makes of the built-in code, switched on and off |
+| Browser tests, local production build (assistant and study) | 33 passing, 1 skipped. The assistant answers with no code typed. With the built-in code switched off, the code screen comes up, keeps the question, and asks again after a wrong one. |
+| Browser tests, against the live site | 106 passing, 2 skipped (the palette shortcut on a phone) |
+| Installs and works offline, on the live site | 9 checks pass |
+| The real assistant, on the live site | Asked what is due this week with only the built-in code, it answered |
+
+### Next
+
+Nothing new: Milestones 9 to 11 still wait for the school.
