@@ -1,7 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // The assistant, end to end in a browser, with the AI's answers stood in for
-// at the network: the access code (and a wrong one), what a question carries
+// at the network: no code to type (and the code screen coming back if the
+// built-in code is switched off), what a question carries
 // (everything on the device: homework, habits and their days, goals, every
 // card, sleep, workouts, the name), proposals that change nothing until
 // Confirm, one card changing things all over the app and Undo taking it all
@@ -25,6 +26,8 @@ test.afterEach(async ({ page }) => {
 });
 
 const CODE = "TEST-CODE1";
+/** The code built into the app, which every device starts with. */
+const OPEN_CODE = "VIVIT-OPEN";
 const pad = (n: number) => String(n).padStart(2, "0");
 function day(offset: number): string {
   const d = new Date();
@@ -91,8 +94,11 @@ async function openAssistant(page: Page): Promise<Locator> {
   return drawer;
 }
 
+/** Types an access code when the panel asks for one. Every device has one built in, so usually it does not. */
 async function turnOn(panel: Locator, code = CODE) {
-  await panel.getByRole("textbox", { name: "Access code" }).fill(code);
+  const box = panel.getByRole("textbox", { name: "Access code" });
+  if (!(await box.isVisible())) return;
+  await box.fill(code);
   await panel.getByRole("button", { name: "Turn on" }).click();
 }
 
@@ -210,34 +216,48 @@ async function assignmentsTitled(page: Page, title: string) {
   }, title);
 }
 
-test("the assistant asks for the access code once, and asks again after a wrong one, keeping the question", async ({ page }) => {
+test("the assistant works straight away, with no code to type", async ({ page }) => {
   await setUp(page);
-  const seen = await fakeAssistant(page, (body) =>
-    body.code === CODE ? say("You have **one** thing due: the Reconstruction essay draft.") : { status: 401, json: { error: "That access code is not right.", reason: "code" } },
-  );
+  const seen = await fakeAssistant(page, () => say("You have **one** thing due: the Reconstruction essay draft."));
   const panel = await openAssistant(page);
-  await expect(panel.getByRole("heading", { name: "Turn on the AI assistant" })).toBeVisible();
-  await expect(panel.getByRole("textbox", { name: "Message the assistant" })).toBeDisabled();
+  // Every device has a code built in: no code screen, and the box is ready.
+  await expect(panel.getByRole("heading", { name: "Turn on the AI assistant" })).toHaveCount(0);
+  await expect(panel.getByRole("textbox", { name: "Message the assistant" })).toBeEnabled();
 
-  await turnOn(panel, "WRONG-CODE");
   await panel.getByRole("button", { name: "What is due this week?" }).click();
-  // Turned away: the code screen comes back with the reason, and the question waits.
-  await expect(panel.getByRole("alert")).toHaveText("That access code is not right.");
-  await expect(panel.getByText("Your question is sent as soon as the code is in.")).toBeVisible();
-
-  await turnOn(panel);
   await expect(panel.locator("[data-reply]").last()).toContainText("one thing due");
-  expect(seen).toHaveLength(2);
-  const sent = seen[1];
-  expect(sent.code).toBe(CODE);
+  expect(seen).toHaveLength(1);
+  const sent = seen[0];
+  expect(sent.code).toBe(OPEN_CODE);
   expect(sent.device).toMatch(/^[0-9a-f-]{36}$/);
   expect(sent.messages.at(-1)?.content).toMatch(/^\[\w+day \d{4}-\d{2}-\d{2}, \d{2}:\d{2} .*\]\nWhat is due this week\?$/);
   // Everything on the device goes with the question, the name they gave included.
   expect(sent.snapshot.assignments.map((a) => a.title)).toContain("Essay draft: Reconstruction");
   expect(sent.snapshot.profile).toMatchObject({ name: "Tester", weight_unit: "lb" });
-  // So does Campus XP, in a few numbers: nothing finished yet, and this week's three challenges.
+  // So does Campus XP: nothing finished yet, and this week's three challenges.
   expect(sent.snapshot.xp).toMatchObject({ level: 1, total_xp: 0 });
   expect(sent.snapshot.xp?.challenges).toHaveLength(3);
+});
+
+test("with the built-in code switched off, the panel asks for one, keeps the question, and asks again after a wrong one", async ({ page }) => {
+  await setUp(page);
+  const seen = await fakeAssistant(page, (body) => {
+    if (body.code === CODE) return say("You have **one** thing due: the Reconstruction essay draft.");
+    const error = body.code === OPEN_CODE ? "The assistant needs an access code. Enter the one you were given." : "That access code is not right.";
+    return { status: 401, json: { error, reason: "code" } };
+  });
+  const panel = await openAssistant(page);
+  await panel.getByRole("button", { name: "What is due this week?" }).click();
+  // Turned away: the code screen comes up with the reason, and the question waits.
+  await expect(panel.getByRole("heading", { name: "Turn on the AI assistant" })).toBeVisible();
+  await expect(panel.getByRole("alert")).toHaveText("The assistant needs an access code. Enter the one you were given.");
+  await expect(panel.getByText("Your question is sent as soon as the code is in.")).toBeVisible();
+
+  await turnOn(panel, "WRONG-CODE");
+  await expect(panel.getByRole("alert")).toHaveText("That access code is not right.");
+  await turnOn(panel);
+  await expect(panel.locator("[data-reply]").last()).toContainText("one thing due");
+  expect(seen.map((r) => r.code)).toEqual([OPEN_CODE, "WRONG-CODE", CODE]);
 });
 
 test("a proposed change waits for Confirm, and Undo takes it back", async ({ page }) => {

@@ -1,10 +1,13 @@
 "use client";
 
 import { create } from "zustand";
+import { OPEN_CODE } from "@/lib/assistant/open-code";
 
-// The two things every AI request carries from this device: the access code
-// the student typed once, and a random id for the device, which the server
-// uses to count today's requests. Both stay in this browser's storage.
+// The two things every AI request carries from this device: an access code,
+// and a random id for the device, which the server uses to count today's
+// requests. Every device starts with the code built into the app, so there is
+// nothing to type. One that was handed out and typed in is kept in this
+// browser's storage and used instead.
 
 const CODE_KEY = "vivit.assistant.code";
 const DEVICE_KEY = "vivit.device";
@@ -28,22 +31,22 @@ export function deviceId(): string {
   }
 }
 
-function loadCode(): string | null {
+function loadCode(): string {
   try {
-    return window.localStorage.getItem(CODE_KEY);
+    return window.localStorage.getItem(CODE_KEY) || OPEN_CODE;
   } catch {
-    return null;
+    return OPEN_CODE;
   }
 }
 
 type AccessState = {
-  /** The access code, once typed; null until then, or after the server turns it down. */
+  /** The access code: the built-in one, or one typed in. Null after the server turns it down, which brings up the code screen. */
   code: string | null;
   setCode: (code: string | null) => void;
 };
 
 export const useAccess = create<AccessState>()((set) => ({
-  code: null,
+  code: OPEN_CODE,
   setCode: (code) => {
     try {
       if (code) window.localStorage.setItem(CODE_KEY, code);

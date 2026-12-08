@@ -125,13 +125,17 @@ const CODE = "STUDY-1234";
 
 type Sent = { text?: string; topic?: string; image?: { data: string; type: string }; code?: string | null; device?: string };
 
-/** Answers flashcard requests the way the server would: a wrong code is turned away, the right one gets the cards. */
-async function mockCards(page: Page): Promise<Sent[]> {
+/**
+ * Answers flashcard requests the way the server would: the code built into the app
+ * or one that was handed out gets the cards, and a wrong one is turned away. With
+ * `handedOutOnly`, the built-in code is turned away too, as when it is switched off.
+ */
+async function mockCards(page: Page, handedOutOnly = false): Promise<Sent[]> {
   const sent: Sent[] = [];
   await page.route("**/api/study/cards", async (route) => {
     const body = route.request().postDataJSON() as Sent;
     sent.push(body);
-    if (body.code !== CODE) return route.fulfill({ status: 401, json: { error: "That access code is not right.", reason: "code" } });
+    if (body.code !== CODE && (handedOutOnly || body.code !== "VIVIT-OPEN")) return route.fulfill({ status: 401, json: { error: "That access code is not right.", reason: "code" } });
     return route.fulfill({ json: RESULT });
   });
   return sent;
@@ -152,10 +156,13 @@ async function openTile(page: Page, title: string) {
   await expect(deckDialog(page)).toContainText(title);
 }
 
+/** Types an access code when the dialog asks for one. Every device has one built in, so usually it does not. */
 async function saveCode(dialog: Locator, code = CODE) {
-  await dialog.getByRole("textbox", { name: "Access code" }).fill(code);
+  const box = dialog.getByRole("textbox", { name: "Access code" });
+  if (!(await box.isVisible())) return;
+  await box.fill(code);
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(dialog.getByRole("textbox", { name: "Access code" })).toBeHidden();
+  await expect(box).toBeHidden();
 }
 
 async function makeCards(dialog: Locator) {
@@ -179,16 +186,21 @@ async function next(quiz: Locator) {
   await quiz.getByRole("button", { name: /^(Next|See the score)$/ }).click();
 }
 
-test("flashcards from pasted notes: the access code, looking the cards over, and keeping all but one as a deck", async ({ page }) => {
+test("flashcards from pasted notes: a code only if the built-in one is off, looking the cards over, and keeping all but one as a deck", async ({ page }) => {
   await setUp(page);
-  const sent = await mockCards(page);
+  const sent = await mockCards(page, true);
   await openStudy(page);
   await expect(page.locator("main")).toContainText("Turn your notes into flashcards");
 
   await page.getByRole("button", { name: "Make flashcards", exact: true }).first().click();
   const dialog = notesDialog(page);
-  await expect(dialog).toContainText("Flashcards from notes use the AI. Enter the access code you were given.");
+  // Every device has a code built in, so there is nothing to type first.
+  await expect(dialog.getByRole("textbox", { name: "Access code" })).toHaveCount(0);
   await dialog.getByRole("textbox", { name: "Your notes" }).fill(NOTES);
+
+  // Here the built-in code is switched off: the dialog asks for one, and the notes stay.
+  await dialog.getByRole("button", { name: "Make cards" }).click();
+  await expect(dialog).toContainText("Flashcards from notes use the AI. Enter the access code you were given.");
   await expect(dialog.getByRole("button", { name: "Make cards" })).toBeDisabled();
 
   // A wrong code is turned away, said plainly, and asked for again.

@@ -2,10 +2,14 @@ import "server-only";
 
 import { createHash, timingSafeEqual } from "node:crypto";
 import { Redis } from "@upstash/redis";
+import { OPEN_CODE } from "@/lib/assistant/open-code";
 
 // Who may use the AI, and how much. The AI is paid for by the project's own
-// Anthropic key and the site has no accounts, so every AI request needs an
-// access code, and the server keeps a few counts in Redis (Upstash, through
+// Anthropic key and the site has no accounts. Every AI request carries an
+// access code: since 2026-12-08 every device has one built in (OPEN_CODE), so
+// the AI works for anyone who opens the app, and ASSISTANT_OPEN=off goes back
+// to codes that were handed out. What limits the cost is counted here: the
+// server keeps a few counts in Redis (Upstash, through
 // the Vercel Marketplace): requests per device per day, requests per network
 // address per day, wrong codes per address per day, and dollars spent this
 // month. Nothing a student writes is stored here, only the counts, and network
@@ -116,6 +120,17 @@ export function codeMatches(code: string, configured = process.env.ASSISTANT_COD
   return match;
 }
 
+/**
+ * What to make of a code: "yes" for one that was handed out, or for the
+ * built-in one while it is accepted; "closed" for the built-in one once it is
+ * switched off (nobody mistyped anything); "no" for anything else.
+ */
+export function verdict(code: unknown, configured = process.env.ASSISTANT_CODES ?? "", open = process.env.ASSISTANT_OPEN): "yes" | "closed" | "no" {
+  if (typeof code !== "string") return "no";
+  if (normalizeCode(code) === OPEN_CODE) return (open ?? "").trim().toLowerCase() === "off" ? "closed" : "yes";
+  return codeMatches(code, configured) ? "yes" : "no";
+}
+
 // ── The gate every AI route goes through ───────────────────────────────────
 
 export type Refusal = { error: string; reason: "setup" | "code" | "device" | "limit" | "budget" };
@@ -136,7 +151,10 @@ export async function admit(request: Request, input: { code?: unknown; device?: 
   }
 
   const address = addressOf(request);
-  if (typeof input.code !== "string" || !codeMatches(input.code)) {
+  const allowed = verdict(input.code);
+  // The built-in code after it was switched off is not a wrong guess, so it is not counted as one.
+  if (allowed === "closed") return refuse(401, { error: "The assistant needs an access code. Enter the one you were given.", reason: "code" });
+  if (allowed === "no") {
     const wrong = await store.incr(`ai:wrong:${address}:${today()}`, 2 * DAY_SECONDS);
     if (wrong > WRONG_CODES_PER_ADDRESS) return refuse(429, { error: "Too many wrong codes today. Try again tomorrow.", reason: "limit" });
     return refuse(401, { error: "That access code is not right.", reason: "code" });
