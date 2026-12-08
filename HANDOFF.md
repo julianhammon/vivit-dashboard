@@ -9,7 +9,7 @@
 | **What** | A student life dashboard for Centennial Academy, built as a school project in visible, recorded steps. Phone-first, installs to the Home Screen, works offline. |
 | **Repository** | `julianhammon/vivit-dashboard` (private), default branch `main` |
 | **Live** | https://vivit-dashboard.vercel.app (unlisted, and kept out of search engines) |
-| **Version** | `v0.8.1`, released 2026-11-20: Milestone 8 (Campus XP), plus an assistant that reads everything on the device and can propose any change the app can make. Milestones 0 to 8 are done. |
+| **Version** | `v0.8.2`, released 2026-12-08: Milestone 8 (Campus XP), an assistant that reads everything on the device and can propose any change, and the AI open to everyone with no code to type. Milestones 0 to 8 are done. |
 | **Blocked on** | The school's sign-off, for Milestones 9 to 11. Nothing else is open or half-done. |
 | **Scheduled jobs** | None |
 | **Owner** | Julian Hammon (GitHub `julianhammon`). Change things only as he directs. |
@@ -68,11 +68,11 @@ Names only. Never print, paste or commit a value. Every `.env*` file is git-igno
 | Vercel | Team `apotho`, project `vivit-dashboard` | Hosting and deploys | The variables below, set for each environment |
 | Anthropic API | The project's own key | The assistant, and flashcards from notes | `ANTHROPIC_API_KEY` (production and preview; marked sensitive, so it can't be read back) |
 | Upstash Redis, through the Vercel Marketplace | Store `vivit-dashboard-usage` on the `apotho` team | AI usage counts only, never anything a student writes | `KV_REST_API_URL` and `KV_REST_API_TOKEN` (used). The integration also adds `KV_REST_API_READ_ONLY_TOKEN`, `KV_URL` and `REDIS_URL`, which are unused. |
-| Access codes | Set by Julian, who hands them out | Every AI request needs one | `ASSISTANT_CODES` (comma-separated) and `ASSISTANT_MONTHLY_CAP_USD`. Optional: `ASSISTANT_DAILY_LIMIT`, `ASSISTANT_ADDRESS_LIMIT`. |
+| Access codes | One is built into the app for everyone; Julian can also hand out his own | Every AI request carries one | `ASSISTANT_CODES` (comma-separated) and `ASSISTANT_MONTHLY_CAP_USD`. Optional: `ASSISTANT_DAILY_LIMIT`, `ASSISTANT_ADDRESS_LIMIT`, and `ASSISTANT_OPEN` (`off` stops accepting the built-in code). |
 
 **The AI's limits** (`lib/server/usage.ts`):
 
-- **Access code:** asked for once per device.
+- **Access code:** since v0.8.2 every device has one built in (`OPEN_CODE` in `lib/assistant/open-code.ts`), so the AI works for anyone with nothing to type. That was Julian's decision on 2026-12-08. `ASSISTANT_OPEN=off` on Vercel goes back to handed-out codes without a new release.
 - **Daily limits:**
   - 40 requests per device
   - 150 requests per network address
@@ -104,22 +104,22 @@ The only automation is Vercel's Git integration deploying pushes. The Redis coun
 
 Julian's rule: no polling routines or scheduled sessions on his PC. Anything scheduled runs on a server, and only when he asks for it.
 
-## Current state, 2026-11-20
+## Current state, 2026-12-08
 
 - **Git:**
-  - `main` holds the v0.8.1 release (`0fef667`, pull request #18) and its devlog, clean, with nothing unpushed.
-  - Tags `v0.1.0` to `v0.8.1` each have a GitHub release.
+  - `main` holds the v0.8.2 release (`f03b8ff`, pull request #20) and its devlog, clean, with nothing unpushed.
+  - Tags `v0.1.0` to `v0.8.2` each have a GitHub release.
   - No open pull requests or issues.
-- **Version:** 0.8.1 in `package.json`, `lib/app.ts` (`APP_VERSION`) and `public/sw.js` (`RELEASE`). `APP_MILESTONE` is still "Milestone 8, Campus XP".
-- **Checks at v0.8.1:**
+- **Version:** 0.8.2 in `package.json`, `lib/app.ts` (`APP_VERSION`) and `public/sw.js` (`RELEASE`). `APP_MILESTONE` is still "Milestone 8, Campus XP".
+- **Checks at v0.8.2:**
 
   | Check | Result |
   |---|---|
   | Type check and lint | Pass |
-  | Unit tests | 191 pass, in 23 files |
-  | Browser tests on the live site, phone and laptop size | 104 pass. 2 are skipped by design: the palette's keyboard shortcut, on a phone. |
+  | Unit tests | 194 pass, in 23 files |
+  | Browser tests on the live site, phone and laptop size | 106 pass. 2 are skipped by design: the palette's keyboard shortcut, on a phone. |
   | Install and offline check | 9 of 9 pass; 11 views saved for offline use |
-  | A real question to the live assistant | It read the week's sleep and offered a correct card to log last night |
+  | A real question to the live assistant | Answered with only the built-in code, no handed-out one |
 
 - **Branches:** each milestone's branches stay on GitHub as part of the record. Don't delete them.
 
