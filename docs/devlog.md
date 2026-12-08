@@ -595,6 +595,7 @@ Nothing new: Milestones 9 to 11 still wait for the school.
   - the $10 monthly cap, after which the AI pauses until the 1st
 - **A switch to go back.** Setting `ASSISTANT_OPEN=off` on the server stops accepting the built-in code, and the app asks for a handed-out code again. Codes already typed in keep working either way.
 - **A presentation of the project**, for the class: nine slides, driven from a presenter window that controls the screen. It is kept outside the repository.
+- **The repository is public**, at Julian's request after the presentation. Every file and the whole history were checked first for keys, access codes and private email addresses: none were found.
 - Version 0.8.2. Pull request [#20](https://github.com/julianhammon/vivit-dashboard/pull/20), release v0.8.2.
 
 ### Decisions, and why
@@ -604,6 +605,7 @@ Nothing new: Milestones 9 to 11 still wait for the school.
 | The code is built in, not removed | The server still checks a code on every request. Going back to handed-out codes is one setting, with no new release. |
 | The limits stay as they were | With the code public, the daily limits and the monthly cap are what protect the budget. $0.14 of the month's $10 had been used when it opened. |
 | The site stays unlisted | Open AI does not change the question of the seal. The address is still kept out of search engines. |
+| The repository goes public before the school has answered about the seal | Julian's decision, so the work can be shown. The plan had kept it private until the school said yes, so the question stays open in the plan, and the repository can be made private again in one step. |
 
 ### What was learned
 

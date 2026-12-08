@@ -523,7 +523,7 @@ Milestones 1 to 4 are the dashboard the brief asks for. Milestones 5 and 6 are t
 | Will the school sign off on accounts, rankings, a social space and school data? | These involve student privacy. The decision is the school's. | Milestones 9 to 11 |
 | Are any users under 13? | Changes the consent requirements and how the assistant may be offered. | Milestones 5 and 9 |
 | Who pays for AI usage beyond the project team? | Cost grows with every student. | Wider release |
-| May the project use the seal, and the torch on its own? | The seal belongs to the school. Until the school says yes, the app is deployed at an unlisted address for testing and kept out of search engines. | Making the repository or app public |
+| May the project use the seal, and the torch on its own? | The seal belongs to the school. Until the school says yes, the app is deployed at an unlisted address for testing and kept out of search engines. Julian made the repository public on 2026-12-08, after presenting the project; the seal is in it, so the question is still the school's to answer. | Listing the app |
 | What does the assessment require as evidence, and by when? | This plan assumes commits, pull requests, a devlog and screenshots. | Nothing, but worth confirming early |
 | Five hubs is a large scope. | The plan puts the dashboard first so there is a complete, working product at Milestone 4 whatever happens after. | |
 | Does Next.js 16 accept TypeScript 7? Is shadcn's new Base UI default stable for us? | Checked when the project is scaffolded. Fallbacks: TypeScript 6, the Radix option. | |
