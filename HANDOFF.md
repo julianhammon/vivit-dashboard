@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | **What** | A student life dashboard for Centennial Academy, built as a school project in visible, recorded steps. Phone-first, installs to the Home Screen, works offline. |
-| **Repository** | `julianhammon/vivit-dashboard` (private), default branch `main` |
+| **Repository** | `julianhammon/vivit-dashboard` (public since 2026-12-08), default branch `main` |
 | **Live** | https://vivit-dashboard.vercel.app (unlisted, and kept out of search engines) |
 | **Version** | `v0.8.2`, released 2026-12-08: Milestone 8 (Campus XP), an assistant that reads everything on the device and can propose any change, and the AI open to everyone with no code to type. Milestones 0 to 8 are done. |
 | **Blocked on** | The school's sign-off, for Milestones 9 to 11. Nothing else is open or half-done. |
@@ -60,11 +60,11 @@ How it works, in short:
 
 ## Services and accounts
 
-Names only. Never print, paste or commit a value. Every `.env*` file is git-ignored.
+Names only. Never print, paste or commit a value. Every `.env*` file is git-ignored. The repository is public, so anything committed is published: before it went public, every file and the whole history were checked for keys, codes and private email addresses, and none were found.
 
 | Service | Which | What for | Settings it needs |
 |---|---|---|---|
-| GitHub | `julianhammon/vivit-dashboard`, private | Code, pull requests, tags and releases | None |
+| GitHub | `julianhammon/vivit-dashboard`, public since 2026-12-08 | Code, pull requests, tags and releases | None |
 | Vercel | Team `apotho`, project `vivit-dashboard` | Hosting and deploys | The variables below, set for each environment |
 | Anthropic API | The project's own key | The assistant, and flashcards from notes | `ANTHROPIC_API_KEY` (production and preview; marked sensitive, so it can't be read back) |
 | Upstash Redis, through the Vercel Marketplace | Store `vivit-dashboard-usage` on the `apotho` team | AI usage counts only, never anything a student writes | `KV_REST_API_URL` and `KV_REST_API_TOKEN` (used). The integration also adds `KV_REST_API_READ_ONLY_TOKEN`, `KV_URL` and `REDIS_URL`, which are unused. |
@@ -134,7 +134,7 @@ None of these are Claude's to make. The school's answers come through Julian. Th
 | Which system does the school run, and who approves access to it? | The school | Milestone 11 |
 | Are any users under 13? | The school | Consent for the assistant and for accounts |
 | Who pays for AI beyond the project team? | Julian and the school | A wider release |
-| May the project use the seal, and the torch on its own? Until then, the site stays unlisted and the repository private. | The school | Going public |
+| May the project use the seal, and the torch on its own? Julian made the repository public on 2026-12-08, and the seal is in it, so this still needs the school's answer. The site stays unlisted. | The school | Listing the site |
 | What does the assessment need as evidence, and by when? | The school | Nothing yet |
 
 ## Next steps
