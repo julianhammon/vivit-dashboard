@@ -122,6 +122,10 @@ Julian's rule: no polling routines or scheduled sessions on his PC. Anything sch
   | A real question to the live assistant | Answered with only the built-in code, no handed-out one |
 
 - **Branches:** each milestone's branches stay on GitHub as part of the record. Don't delete them.
+- **A design doc for the next app (2026-12-08):**
+  - The class is going to build one app from the five students' dashboards, and each student writes a design doc first. Julian's is [docs/design-doc.md](docs/design-doc.md), draft 1.
+  - It is a proposal for that new app: what to keep from VIVIT, what to add from the others, what to change, and what AI would cost.
+  - It changes nothing in this plan, and nothing in it is scheduled here. Change it only as Julian directs.
 
 ## Open decisions
 
@@ -236,7 +240,7 @@ Run `npm install`, then the commands in the README's table. Notes for a Linux ma
 | `lib/ai/pricing.ts` | The model, and what it costs |
 | `e2e/` | Browser tests, one file per area |
 | `scripts/` | Screenshots, the install check, demo data, icons, and the two scripts that call the real AI |
-| `docs/` | The plan, devlog, research, screenshots, brand files and design mockups |
+| `docs/` | The plan, devlog, research, screenshots, brand files, design mockups, and the design doc for the next app |
 
 ## Working with Julian
 

@@ -77,6 +77,7 @@ The AI needs settings from Vercel: `vercel env pull .env.development.local` brin
 | [docs/research.md](docs/research.md) | What was studied (Obsidian, GitHub, Hugging Face, MCP, privacy, the seal) and what we take from each. |
 | [docs/plan.md](docs/plan.md) | Design direction, architecture, data model, milestones and open questions. |
 | [docs/devlog.md](docs/devlog.md) | Dated log of each working session: what was done, what was decided and why. |
+| [docs/design-doc.md](docs/design-doc.md) | Julian's design for the app the class builds next from the five students' dashboards: what to keep, what to add and what to change. |
 | [docs/design/](docs/design/) | Design artefacts: app shell mockup (HTML and PNG) and the typeface comparison sheet. |
 | [docs/brand/](docs/brand/) | The seal in gold, black, white and green, plus the torch cropped from it. |
 | [docs/screenshots/](docs/screenshots/) | Screenshots of each milestone. |
