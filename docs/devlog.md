@@ -625,3 +625,50 @@ Nothing new: Milestones 9 to 11 still wait for the school.
 ### Next
 
 Nothing new: Milestones 9 to 11 still wait for the school.
+
+---
+
+## 2026-12-08 · A design doc for the app the class builds next
+
+**Goal for the session:** the five students are going to build one app from their five dashboards, and each writes a design doc first. Julian asked what the other dashboards have that VIVIT does not, chose what he wants, and asked for his design doc.
+
+### What was done
+
+- **Read three classmates' dashboards** from their public repositories: Ethan's Personal Dashboard, Bryan's Studyboard and Elias's Student Dashboard. Their design docs, roadmaps and screenshots, and enough code to see what is really built. Nothing was cloned or run.
+- **Compared them with VIVIT.** All three have grades with a final-exam calculator, voice input and notifications on the phone. VIVIT has none of those. VIVIT is the only one with an assistant inside the app that is free for every student, and has the strongest study tools.
+- **Julian chose what goes in:** grades and trends, voice, the camera, reminders, check-ins, timetables and attendance, a study planner, syllabus import, food, money from uploaded statements, Ethan's gym flow, a work section, the Life map, design choices, forgiving streaks, PDF reports for an advisor, the school's gradebook over MCP, the school calendar, and a helper that offers a teacher any assignment several students have added that the gradebook does not have.
+- **Wrote [design-doc.md](design-doc.md):** what to keep, add and change, every feature with where the idea came from and whether VIVIT has it, the plan for AI and its cost, what leaves the phone, a build order, and what needs the school's yes.
+- **Looked up the facts behind two of his questions:** whether a model on the phone can make AI free, and what a camera mode would cost.
+- No code changed, so there is no release.
+
+### Decisions, and why
+
+| Decision | Why |
+|---|---|
+| The doc lives in this repository | The others keep theirs in their repositories, and this one is public, so the team can read it at a link. |
+| Records stay on the device, with an optional school sign-in | It keeps what VIVIT and Studyboard do well, working offline with no account, and still allows the gradebook, boards and sync. |
+| AI in five steps, cheapest first | Most of the new features need no AI at all. Claude Haiku 5.5 is 40 times cheaper than the model VIVIT uses now, but it has to pass our tests before any job moves to it. |
+| Camera mode looks when asked | Watching all the time on the strong model would use a month's $10 in under an hour. One look costs a fraction of a cent on the cheap model. |
+| Grades stay out of XP, and only improvement can be shared | Julian wants grade trends in Campus Social. Sharing the change, by choice, keeps the grade itself private. It still needs the school's yes. |
+| The teacher decides in the missing-assignment helper | Nothing should reach the gradebook without a yes from the person who owns it. |
+
+### What was learned
+
+- **A photo's cost is simple:** its width divided by 28, times its height divided by 28, in tokens. Shrinking a photo on the phone first makes it about five times cheaper than sending it full size.
+- **A phone cannot run the whole assistant yet.** Small single-job models do work on a phone: speech to text, naming a photo, reading printed text. Chrome's free built-in model is for laptops only.
+- **A Shortcut cannot write into an installed web app on an iPhone,** because Safari and the Home Screen app keep separate storage. Talking to the app from anywhere needs a small inbox on the server.
+- **Three helper agents sent to read the repositories all stalled.** Reading them directly through the GitHub API worked.
+
+### Checked
+
+| Check | Result |
+|---|---|
+| The three diagrams in the doc | Drawn in a real browser with no errors, then looked at. The third was redrawn twice until it read clearly. |
+| AI prices and how photos are counted | Read from Anthropic's pricing and vision pages on 2026-12-08 |
+| The cost table | One number is measured, the 2 cents a question in VIVIT. The rest are worked out from the prices and marked as estimates. |
+| What VIVIT has and lacks | Checked against the code: there is no backup or export today |
+| Not tested | Models on a real iPhone, and the cheap model on our two AI test scripts. The doc says so. |
+
+### Next
+
+Julian reads the draft and changes what he wants, and the team compares the five docs. Nothing is scheduled here.

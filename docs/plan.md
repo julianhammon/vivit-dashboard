@@ -4,6 +4,8 @@
 
 This is how VIVIT Dashboard gets built: what the first version is, how it is designed, how it is put together, and the order of work. The evidence behind each choice is in [research.md](research.md).
 
+**What comes after VIVIT (2026-12-08):** the class is going to build one app from the five students' dashboards. Julian's design for it is in [design-doc.md](design-doc.md). This plan stays the record of how VIVIT Dashboard itself was built.
+
 ## 1. Scope
 
 **The first version is a working personal dashboard for one student, with data kept in the browser.** It covers every item in the brief:
